@@ -14,7 +14,8 @@ const environment = `export const environment = {
     apiKey: '${process.env.FIREBASE_API_KEY || ""}',
     authDomain: '${process.env.FIREBASE_AUTH_DOMAIN || ""}',
     messagingSenderId: '${process.env.FIREBASE_MESSAGING_SENDER_ID || ""}',
-    measurementId: '${process.env.FIREBASE_MEASUREMENT_ID || ""}'
+    measurementId: '${process.env.FIREBASE_MEASUREMENT_ID || ""}',
+    vapidKey: '${process.env.FIREBASE_VAPID_KEY || ""}'
   },
   recaptcha: {
 		siteKey: '${process.env.RECAPTCHA_SITE_KEY || ""}',
@@ -34,7 +35,8 @@ const environmentProd = `export const environment = {
     apiKey: '${process.env.FIREBASE_API_KEY || ""}',
     authDomain: '${process.env.FIREBASE_AUTH_DOMAIN || ""}',
     messagingSenderId: '${process.env.FIREBASE_MESSAGING_SENDER_ID || ""}',
-    measurementId: '${process.env.FIREBASE_MEASUREMENT_ID || ""}'
+    measurementId: '${process.env.FIREBASE_MEASUREMENT_ID || ""}',
+    vapidKey: '${process.env.FIREBASE_VAPID_KEY || ""}'
   },
   recaptcha: {
 		siteKey: '${process.env.RECAPTCHA_SITE_KEY || ""}',

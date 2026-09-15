@@ -19,6 +19,7 @@ import { importProvidersFrom } from '@angular/core';
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { getFirestore, provideFirestore } from '@angular/fire/firestore';
+import { getMessaging, provideMessaging } from '@angular/fire/messaging';
 import { getStorage, provideStorage } from '@angular/fire/storage';
 import { authorizeInterceptor } from '@core/interceptors/authorize.interceptor';
 import { errorInterceptor } from '@core/interceptors/error.interceptor';
@@ -91,5 +92,8 @@ bootstrapApplication(AppComponent, {
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
     provideStorage(() => getStorage()),
+    // Messaging is optional at runtime: browsers without push support must
+    // still boot the app, so the provider is guarded rather than assumed.
+    provideMessaging(() => getMessaging()),
   ],
 });
