@@ -1,0 +1,233 @@
+ion-content {
+  --background: var(--ion-background-color);
+  --padding-top: 32px;
+  --padding-bottom: 32px;
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --overflow: auto;
+}
+
+.form-container {
+  padding: 24px 16px;
+  max-width: 600px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.step-title {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  margin-bottom: 24px;
+  letter-spacing: -0.5px;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.step4-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+}
+
+.terms-section {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  border-left: 3px solid var(--ion-color-primary);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--ion-color-primary);
+  margin: 0 0 16px 8px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+
+  ion-icon {
+    font-size: 1.2rem;
+    margin-right: 8px;
+    color: var(--ion-color-primary);
+  }
+}
+
+.terms-content {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 16px;
+  border-radius: 8px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+  flex: 1;
+
+  p {
+    margin-top: 0;
+    margin-bottom: 12px;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  strong {
+    color: var(--ion-color-primary);
+  }
+}
+
+.checkbox-item {
+  --background: rgba(255, 255, 255, 0.05);
+  --padding-start: 16px;
+  --inner-padding-end: 16px;
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+  margin-top: 16px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+
+  ion-checkbox {
+    width: 100%;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.95rem;
+    padding: 12px 0;
+    --checkbox-background-checked: var(--ion-color-primary);
+    --border-color-checked: var(--ion-color-primary);
+
+    &::part(container) {
+      margin-right: 12px;
+    }
+
+    &::part(label) {
+      white-space: normal;
+      overflow: visible;
+      line-height: 1.4;
+    }
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+  ion-content {
+    --padding-start: 12px;
+    --padding-end: 12px;
+  }
+
+  .form-container {
+    padding: 16px 12px;
+    border-radius: 12px;
+  }
+
+  .step-title {
+    font-size: 1.5rem;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-size: 0.9rem;
+    margin: 0 0 12px 4px;
+
+    ion-icon {
+      font-size: 1.1rem;
+    }
+  }
+
+  .terms-section {
+    padding: 12px;
+  }
+
+  .terms-content {
+    padding: 12px;
+    font-size: 0.8rem;
+  }
+
+  .checkbox-item {
+    --padding-start: 12px;
+    --inner-padding-end: 12px;
+    margin-top: 12px;
+
+    ion-checkbox {
+      font-size: 0.85rem;
+      padding: 10px 0;
+    }
+  }
+
+  ion-footer ion-button {
+    --padding-start: 20px;
+    --padding-end: 20px;
+    --padding-top: 14px;
+    --padding-bottom: 14px;
+    font-size: 0.9rem;
+  }
+}
+
+.error-text {
+  font-size: 0.75rem;
+  margin-top: 6px;
+  display: block;
+  flex-shrink: 0;
+}
+
+ion-footer {
+  ion-toolbar {
+    --padding-top: 8px;
+    --padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    --padding-start: 16px;
+    --padding-end: 16px;
+    --background: transparent;
+    --border-color: transparent;
+  }
+
+  ion-button {
+    --background: var(--ion-color-primary);
+    --background-hover: var(--ion-color-primary-shade);
+    --border-radius: 10px;
+    --padding-start: 28px;
+    --padding-end: 28px;
+    --padding-top: 16px;
+    --padding-bottom: 16px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 1rem;
+    margin-right: 8px;
+    box-shadow: 0 4px 12px rgba(var(--ion-color-primary-rgb), 0.4);
+    transition: transform 0.2s ease;
+    --color: white;
+  }
+
+  ion-button:hover {
+    transform: translateY(-2px);
+    --box-shadow: 0 6px 16px rgba(var(--ion-color-primary-rgb), 0.5);
+  }
+
+  ion-button ion-icon {
+    color: white;
+    font-size: 1.1rem;
+    margin-left: 8px;
+    margin-right: 0;
+  }
+
+  ion-button[slot="start"] ion-icon {
+    margin-left: 0;
+    margin-right: 8px;
+  }
+}

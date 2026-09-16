@@ -39,13 +39,6 @@ import {
   trendingUpOutline,
 } from 'ionicons/icons';
 import { finalize, take } from 'rxjs';
-import { UserRole } from '../../../auth/interfaces/user.interface';
-import {
-  SetOnboardingCompleted,
-  UpdateUser,
-} from '../../../auth/state/auth.actions';
-import { AuthState } from '../../../auth/state/auth.state';
-import { UserService } from '../../../profile/services/user.service';
 import { OnboardingService } from '../../services/onboarding.service';
 import { SetStep3 } from '../../state/onboarding.actions';
 import { OnboardingState } from '../../state/onboarding.state';
@@ -113,8 +106,7 @@ export class OnboardingStep3Component implements OnInit {
     private onboardingService: OnboardingService,
     private loadingController: LoadingController,
     private navCtrl: NavController,
-    private toastCtrl: ToastController,
-    private userService: UserService,
+    private toastCtrl: ToastController
   ) {
     addIcons({
       'calendar-outline': calendarOutline,
@@ -161,8 +153,13 @@ export class OnboardingStep3Component implements OnInit {
               .pipe(take(1))
               .subscribe((currentStep) => {
                 if (currentStep > 3) {
-                  // Si ya completó este paso, redirigir a la página principal
-                  this.navigateToPlan();
+                  // Si ya completó este paso, redirigir al paso 4
+                  import('../onboarding.step4/onboarding-step4.component').then(m => {
+                    this.nav.push(m.OnboardingStep4Component, {
+                      nav: this.nav,
+                      userData: { ...this.userData, ...step3Data },
+                    });
+                  });
                 }
               });
           } finally {
@@ -198,8 +195,14 @@ export class OnboardingStep3Component implements OnInit {
           )
           .subscribe({
             next: () => {
-              // Intentar asignar un plan automáticamente
-              this.assignPlanToUser(loading);
+              loading.dismiss();
+              // Navegar al paso 4 (Términos y condiciones)
+              import('../onboarding.step4/onboarding-step4.component').then(m => {
+                this.nav.push(m.OnboardingStep4Component, {
+                  nav: this.nav,
+                  userData: { ...this.userData, ...step3Data },
+                });
+              });
             },
             error: async (error) => {
               loading.dismiss();
@@ -207,20 +210,20 @@ export class OnboardingStep3Component implements OnInit {
               // Mostrar mensaje de error
               const toast = await this.toastCtrl.create({
                 message:
-                  'No pudimos guardar tus preferencias, pero continuaremos con tu plan',
+                  'No pudimos guardar tus preferencias, pero continuaremos al siguiente paso',
                 duration: 3000,
                 position: 'bottom',
                 cssClass: 'custom-toast toast-warning',
               });
               await toast.present();
 
-              // Intentar asignar plan de todas formas
-              this.assignPlanToUser(
-                await this.loadingController.create({
-                  message: 'Intentando asignar plan...',
-                  spinner: 'circles',
-                }),
-              );
+              // Continuar al paso 4 de todas formas
+              import('../onboarding.step4/onboarding-step4.component').then(m => {
+                this.nav.push(m.OnboardingStep4Component, {
+                  nav: this.nav,
+                  userData: { ...this.userData, ...step3Data },
+                });
+              });
             },
           });
       } catch (error) {
@@ -258,87 +261,6 @@ export class OnboardingStep3Component implements OnInit {
         await toast.present();
       }
     }
-  }
-
-  /**
-   * Asigna un plan al usuario según sus preferencias
-   */
-  private assignPlanToUser(loading: HTMLIonLoadingElement) {
-    loading.message = 'Asignando plan de entrenamiento...';
-    this.onboardingService.assignPlan().subscribe({
-      next: async (response) => {
-        loading.dismiss();
-        this.store.dispatch(new SetOnboardingCompleted());
-        let planName = 'Personalizado';
-        if (response?.data?.plan) {
-          planName = response.data.plan.name || planName;
-        } else if (response?.data?.planId) {
-          planName = 'Plan Asignado';
-        } else if (response?.plan) {
-          planName = response.plan.name || planName;
-        }
-        await this.updateUserStateFromBackend();
-        const toast = await this.toastCtrl.create({
-          message: `Plan "${planName}" asignado con éxito`,
-          duration: 3000,
-          position: 'bottom',
-          cssClass: 'custom-toast toast-success',
-          buttons: [{ text: 'OK', role: 'cancel' }],
-        });
-        await toast.present();
-        this.navigateToPlan();
-      },
-      error: async () => {
-        loading.dismiss();
-        this.store.dispatch(new SetOnboardingCompleted());
-        await this.updateUserStateFromBackend();
-        const toast = await this.toastCtrl.create({
-          message:
-            'No se pudo asignar un plan. Se asignará uno predeterminado.',
-          duration: 3000,
-          position: 'bottom',
-          cssClass: 'custom-toast toast-warning',
-          buttons: [{ text: 'OK', role: 'cancel' }],
-        });
-        await toast.present();
-        this.navigateToPlan();
-      },
-    });
-  }
-
-  private async updateUserStateFromBackend() {
-    const authUser = this.store.selectSnapshot(AuthState.getUser);
-    const userId = authUser?._id;
-    if (!userId) return;
-    const user = await this.userService.getUser(userId).toPromise();
-    if (user) {
-      const userInfo = {
-        _id: (user.userInfo as any)._id || '',
-        ...user.userInfo,
-        historyofPathologicalLesions: String(
-          user.userInfo.historyofPathologicalLesions,
-        ),
-        cardiacHistory: String(user.userInfo.cardiacHistory),
-        respiratoryHistory: String(user.userInfo.respiratoryHistory),
-        surgicalHistory: String(user.userInfo.surgicalHistory),
-      };
-      const mappedUser = {
-        ...user,
-        role:
-          (user.role as keyof typeof UserRole) in UserRole
-            ? UserRole[user.role as keyof typeof UserRole]
-            : UserRole.USER,
-        userInfo,
-      };
-      this.store.dispatch(new UpdateUser(mappedUser));
-    }
-  }
-
-  private navigateToPlan() {
-    // Navegar a la página del plan dentro de las pestañas cliente
-    this.navCtrl.navigateRoot('/cliente/mi-plan', {
-      animationDirection: 'forward',
-    });
   }
 
   prevStep() {

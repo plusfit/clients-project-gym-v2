@@ -1,0 +1,56 @@
+<ion-content>
+  <div class="form-container">
+    <h2 class="step-title">Términos y Condiciones</h2>
+    <form [formGroup]="form" class="step4-form">
+      
+      <div class="terms-section">
+        <ion-label class="section-title">
+          <ion-icon name="document-text-outline"></ion-icon> Por favor, lee atentamente:
+        </ion-label>
+        
+        <div class="terms-content">
+          <p>
+            <strong>Aceptación y seguimiento de la rutina:</strong> El/La alumno/a declara que las rutinas, ejercicios y programas de entrenamiento elaborados por el personal técnico de Plus Fit son recomendaciones profesionales diseñadas para su ejecución supervisada y respetando la técnica y progresión sugeridas.
+          </p>
+          <p>
+            <strong>Autonomía y responsabilidad en el uso de cargas y pesos:</strong> El/La alumno/a reconoce y acepta expresamente que la selección, incremento y manejo de las cargas de peso, resistencia o intensidad que decida utilizar durante sus sesiones de entrenamiento son de su entera responsabilidad, conciencia y criterio. Si el/la alumno/a decide utilizar cargas que superen sus capacidades actuales, modificar la ejecución o no seguir las correcciones del equipo docente, asume en su totalidad los riesgos inherentes.
+          </p>
+          <p>
+            <strong>Inobservancia de recomendaciones:</strong> Si el/la alumno/a realiza ejercicios fuera de la rutina asignada, omite el calentamiento previo, ejecuta técnicas inadecuadas o desoye las advertencias e indicaciones de los profesores y entrenadores, Plus Fit, sus propietarios, directivos y el equipo de profesores quedan totalmente eximidos de cualquier responsabilidad por lesiones, molestias físicas o daños que de dicha conducta pudieran derivarse.
+          </p>
+          <p>
+            <strong>Estado de salud:</strong> El/La alumno/a confirma estar en condiciones físicas aptas para la realización de actividad física y se compromete a notificar inmediatamente al personal docente ante cualquier molestia, dolor o cambio en su estado de salud.
+          </p>
+        </div>
+
+        <ion-item lines="none" class="checkbox-item">
+          <ion-checkbox formControlName="termsAccepted" labelPlacement="end" justify="start" class="ion-text-wrap">
+            Acepto los términos y condiciones
+          </ion-checkbox>
+        </ion-item>
+        
+        <ion-text color="danger" class="error-text" *ngIf="isInvalid('termsAccepted')">
+          Debes aceptar los términos y condiciones para continuar.
+        </ion-text>
+      </div>
+
+    </form>
+  </div>
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="prevStep()">
+        <ion-icon name="arrow-back" slot="start"></ion-icon>
+        Volver
+      </ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button (click)="finishOnboarding()">
+        Finalizar
+        <ion-icon name="checkmark-outline" slot="end"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-footer>
