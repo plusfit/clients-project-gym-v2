@@ -1,0 +1,64 @@
+<app-header title="Notificaciones"></app-header>
+
+<ion-content class="ion-padding">
+	<div *ngIf="loading" class="flex justify-center py-10">
+		<ion-spinner></ion-spinner>
+	</div>
+
+	<ng-container *ngIf="!loading">
+		<!-- iOS only delivers push to an installed PWA, so explain instead of
+		     offering a button that cannot work. -->
+		<div *ngIf="needsInstall" class="rounded-lg bg-yellow-50 p-4 mb-4">
+			<p class="font-semibold mb-1">Agregá Plus Fit a tu pantalla de inicio</p>
+			<p class="text-sm">
+				En iPhone las notificaciones funcionan solo si instalás la app. Tocá Compartir y
+				después "Agregar a inicio".
+			</p>
+		</div>
+
+		<div *ngIf="isBlocked" class="rounded-lg bg-red-50 p-4 mb-4">
+			<p class="font-semibold mb-1">Notificaciones bloqueadas</p>
+			<p class="text-sm">
+				Las bloqueaste en este navegador. Para volver a recibirlas, habilitálas desde la
+				configuración del sitio.
+			</p>
+		</div>
+
+		<div *ngIf="availability === 'unsupported'" class="rounded-lg bg-gray-100 p-4 mb-4">
+			<p class="text-sm">Este navegador no soporta notificaciones push.</p>
+		</div>
+
+		<div *ngIf="canEnable" class="rounded-lg bg-blue-50 p-4 mb-4">
+			<p class="font-semibold mb-2">Activá los recordatorios</p>
+			<p class="text-sm mb-3">
+				Te avisamos qué te toca entrenar, cuándo vence tu plan y cuándo estás cerca de un premio.
+			</p>
+			<button
+				class="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white disabled:opacity-50"
+				[disabled]="busy"
+				(click)="enablePush()"
+			>
+				{{ busy ? 'Activando...' : 'Activar notificaciones' }}
+			</button>
+		</div>
+
+		<ion-list [class.opacity-50]="!isReady">
+			<ion-item *ngFor="let rule of rules">
+				<ion-label class="ion-text-wrap">
+					<h3>{{ rule.label }}</h3>
+					<ion-note>{{ rule.description }}</ion-note>
+				</ion-label>
+				<ion-toggle
+					slot="end"
+					[checked]="rule.enabled"
+					[disabled]="!isReady"
+					(ionChange)="toggleRule(rule, $event.detail.checked)"
+				></ion-toggle>
+			</ion-item>
+		</ion-list>
+
+		<p *ngIf="!isReady && rules.length" class="mt-3 text-xs text-gray-500">
+			Activá las notificaciones para que estas preferencias tengan efecto.
+		</p>
+	</ng-container>
+</ion-content>
