@@ -42,6 +42,10 @@ export const routes: Routes = [
 				loadComponent: () => import("@feature/rewards/pages/rewards.page").then((m) => m.RewardsPage),
 			},
 			{
+				path: "sugerencias",
+				loadComponent: () => import("@feature/feedback/feedback.page").then((m) => m.FeedbackPage),
+			},
+			{
 				path: "",
 				redirectTo: "/cliente/inicio",
 				pathMatch: "full",
