@@ -29,7 +29,7 @@ import { BirthdayModalComponent } from "@shared/components/birthday-modal/birthd
 import { ExchangeStatus } from "@shared/enums/exchange-status.enum";
 import { DayTranslatePipe } from "@shared/pipes/day-translate.pipe";
 import { addIcons } from "ionicons";
-import { warningOutline } from "ionicons/icons";
+import { chatbubbleEllipsesOutline, chevronForwardOutline, warningOutline } from "ionicons/icons";
 import { Observable, Subject, Subscription, combineLatest, interval } from "rxjs";
 import { distinctUntilChanged, map, skip, take, takeUntil } from "rxjs/operators";
 import { RoutineCardComponent } from "../../components/routine-card/routine-card.component";
@@ -94,6 +94,8 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 	) {
 		addIcons({
 			warningOutline,
+			chatbubbleEllipsesOutline,
+			chevronForwardOutline,
 		});
 	}
 
