@@ -1,13 +1,13 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
-import { Tab3Page } from "./tab3.page";
+import { FeedbackPage } from "./feedback.page";
 
-describe("Tab3Page", () => {
-	let component: Tab3Page;
-	let fixture: ComponentFixture<Tab3Page>;
+describe("FeedbackPage", () => {
+	let component: FeedbackPage;
+	let fixture: ComponentFixture<FeedbackPage>;
 
 	beforeEach(async () => {
-		fixture = TestBed.createComponent(Tab3Page);
+		fixture = TestBed.createComponent(FeedbackPage);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
 	});

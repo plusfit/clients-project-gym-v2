@@ -1,6 +1,6 @@
 import { AsyncPipe, CommonModule, NgIf } from "@angular/common";
 import { ChangeDetectorRef, Component, OnInit } from "@angular/core";
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Capacitor } from '@capacitor/core';
 import { Platform } from '@ionic/angular';
@@ -12,10 +12,13 @@ import {
 	ActionSheetController,
 	IonButton,
 	IonContent,
+	IonIcon,
 	IonSpinner,
 	LoadingController
 } from "@ionic/angular/standalone";
 import { Select, Store } from "@ngxs/store";
+import { addIcons } from "ionicons";
+import { chatbubbleEllipsesOutline } from "ionicons/icons";
 import { AppHeaderComponent } from "@shared/components/app-header/app-header.component";
 import { FirebaseStorageService } from "@shared/services/firebase-storage.service";
 import { ToastService } from "@shared/services/toast.service";
@@ -41,6 +44,8 @@ import { UserState } from "../state/user.state";
 		CommonModule,
 		IonSpinner,
 		IonButton,
+		IonIcon,
+		RouterLink,
 		AppHeaderComponent,
 	],
 	standalone: true,
@@ -64,7 +69,9 @@ export class ProfilePage implements OnInit {
 		private actionSheetCtrl: ActionSheetController,
 		private platform: Platform,
 		private cdr: ChangeDetectorRef
-	) { }
+	) {
+		addIcons({ chatbubbleEllipsesOutline });
+	}
 
 	ngOnInit(): void {
 		const authUser = this.store.selectSnapshot(AuthState.getUser);
