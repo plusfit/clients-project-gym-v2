@@ -38,6 +38,13 @@ export const routes: Routes = [
 				loadComponent: () => import("@feature/profile/pages/profile.page").then((m) => m.ProfilePage),
 			},
 			{
+				path: "notificaciones",
+				loadComponent: () =>
+					import("@feature/profile/pages/notifications.page").then(
+						(m) => m.NotificationsSettingsPage,
+					),
+			},
+			{
 				path: "premios",
 				loadComponent: () => import("@feature/rewards/pages/rewards.page").then((m) => m.RewardsPage),
 			},
