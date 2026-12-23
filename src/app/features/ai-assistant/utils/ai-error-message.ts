@@ -1,0 +1,30 @@
+import { HttpErrorResponse } from "@angular/common/http";
+
+const DEFAULT_MESSAGE = "Algo salió mal. Probá de nuevo en un rato.";
+
+const MESSAGES: Record<number, string> = {
+	0: "No hay conexión. Revisá tu internet y probá de nuevo.",
+	400: "No pudimos enviar ese mensaje. Revisalo y probá de nuevo.",
+	401: "Tu sesión venció. La estamos renovando.",
+	404: "No encontramos esa propuesta. Pedísela de nuevo al asistente.",
+	409: "Esa propuesta ya no está disponible. Pedísela de nuevo al asistente.",
+	429: "Llegaste al límite de mensajes de hoy. Mañana podés seguir.",
+	503: "El asistente no está disponible en este momento. Probá de nuevo en un rato.",
+};
+
+/** Statuses whose body carries a readable Spanish message written by the backend */
+const READABLE_STATUSES = [400, 404, 409, 429, 503];
+
+export function aiErrorMessage(error: unknown): string {
+	if (!(error instanceof HttpErrorResponse)) {
+		return DEFAULT_MESSAGE;
+	}
+	// Usually { data: { message } }, but the daily limit sends the text itself in data.
+	// Validation errors send an array of technical messages, which is not shown.
+	const data = error.error?.data;
+	const fromBackend = typeof data === "string" ? data : (data?.message ?? error.error?.message);
+	if (READABLE_STATUSES.includes(error.status) && typeof fromBackend === "string" && fromBackend) {
+		return fromBackend;
+	}
+	return MESSAGES[error.status] ?? DEFAULT_MESSAGE;
+}
