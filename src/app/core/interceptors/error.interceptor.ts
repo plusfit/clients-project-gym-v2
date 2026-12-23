@@ -7,6 +7,7 @@ import {
 import { inject } from '@angular/core';
 import { ErrorHandlerService } from '@core/services/error-handler.service';
 import { Observable, catchError, throwError } from 'rxjs';
+import { INLINE_ERRORS } from './inline-errors.context';
 
 export function errorInterceptor(
   req: HttpRequest<unknown>,
@@ -16,8 +17,11 @@ export function errorInterceptor(
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
-      // Usar el servicio centralizado para manejar errores
-      errorHandler.handleError(err);
+      // Usar el servicio centralizado para manejar errores,
+      // salvo que quien hizo el pedido muestre el error en su lugar
+      if (!req.context.get(INLINE_ERRORS)) {
+        errorHandler.handleError(err);
+      }
       return throwError(() => err);
     }),
   );
