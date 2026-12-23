@@ -1,4 +1,5 @@
 import { Component, EnvironmentInjector, inject } from "@angular/core";
+import { AiAssistantLauncherComponent } from "@feature/ai-assistant/components/ai-assistant-launcher/ai-assistant-launcher.component";
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from "@ionic/angular/standalone";
 import { addIcons } from "ionicons";
 import {
@@ -53,7 +54,7 @@ import {
 	templateUrl: "tabs.page.html",
 	styleUrls: ["tabs.page.scss"],
 	standalone: true,
-	imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel],
+	imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel, AiAssistantLauncherComponent],
 })
 export class TabsPage {
 	public environmentInjector = inject(EnvironmentInjector);

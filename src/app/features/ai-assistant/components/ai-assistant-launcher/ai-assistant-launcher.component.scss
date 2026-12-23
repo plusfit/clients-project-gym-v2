@@ -1,0 +1,39 @@
+:host {
+  position: absolute;
+  right: calc(16px + var(--ion-safe-area-right, 0px));
+  /* The tab bar takes 71px: 60px plus its own padding and border */
+  bottom: calc(71px + var(--ion-safe-area-bottom, 0px) + 14px);
+  z-index: 10;
+}
+
+button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: white;
+  cursor: pointer;
+  background: var(--ion-color-primary);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: var(--ion-color-primary-tint);
+  }
+
+  &:active {
+    background: var(--ion-color-primary-shade);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #90caf9;
+    outline-offset: 3px;
+  }
+}
+
+ion-icon {
+  font-size: 26px;
+  color: inherit;
+}

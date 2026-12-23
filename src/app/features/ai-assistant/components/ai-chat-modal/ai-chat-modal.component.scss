@@ -1,0 +1,338 @@
+:host {
+  --focus-color: #90caf9;
+  background: var(--ion-background-color);
+}
+
+button {
+  font: inherit;
+  color: white;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+ion-icon {
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+.chat-header {
+  background: var(--ion-card-background) !important;
+  box-shadow: none;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* The top space also clears the handle of the sheet */
+  padding: calc(12px + var(--ion-safe-area-top, 0px)) 4px 4px 16px;
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.3px;
+    color: white;
+    overflow-wrap: anywhere;
+  }
+}
+
+.new-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: none;
+  border-radius: 8px;
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border-radius: 8px;
+
+  ion-icon {
+    font-size: 24px;
+  }
+}
+
+/* Conversation */
+.chat-content {
+  --background: var(--ion-background-color);
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --padding-top: 16px;
+  --padding-bottom: 16px;
+}
+
+.centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  text-align: center;
+
+  > ion-icon {
+    font-size: 40px;
+    color: var(--focus-color);
+  }
+
+  h2 {
+    margin: 4px 0 0;
+    font-size: 1.25rem;
+    color: white;
+  }
+
+  p {
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  ion-spinner {
+    color: var(--focus-color);
+  }
+
+  .chip {
+    margin-top: 8px;
+  }
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 88%;
+
+  &.own {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+}
+
+.bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  letter-spacing: 0.2px;
+  color: white;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--ion-card-background);
+  border-radius: 14px 14px 14px 4px;
+
+  strong {
+    letter-spacing: inherit;
+  }
+
+  .own & {
+    background: var(--ion-color-primary);
+    border-radius: 14px 14px 4px 14px;
+  }
+}
+
+.feedback {
+  display: flex;
+  margin: -8px 0 0 -4px;
+
+  .icon-button {
+    width: 40px;
+    height: 36px;
+    color: rgba(255, 255, 255, 0.6);
+
+    &[aria-pressed='true'] {
+      color: var(--focus-color);
+    }
+
+    ion-icon {
+      font-size: 17px;
+    }
+  }
+}
+
+.typing {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 16px;
+
+  i {
+    width: 7px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    animation: typing 1.2s ease-in-out infinite;
+
+    &:nth-of-type(2) {
+      animation-delay: 0.15s;
+    }
+
+    &:nth-of-type(3) {
+      animation-delay: 0.3s;
+    }
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing i {
+    animation: none;
+  }
+}
+
+/* Footer */
+.chat-footer {
+  padding: 10px 12px max(10px, var(--ion-safe-area-bottom, 0px));
+  background: var(--ion-card-background);
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  margin: 0 4px 10px;
+  padding: 0;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+
+  &.error {
+    color: #ff8a80;
+  }
+
+  span {
+    letter-spacing: inherit;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 18px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: rgba(var(--ion-color-primary-rgb), 0.25);
+  border: 1px solid rgba(144, 202, 249, 0.45);
+  border-radius: 20px;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 132px;
+  padding: 11px 14px;
+  /* 16px keeps iOS from zooming in on focus */
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+  color: white;
+  caret-color: var(--focus-color);
+  resize: none;
+  background: var(--ion-background-color);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  field-sizing: content;
+
+  &::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--ion-color-primary);
+  border-radius: 12px;
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+.hint {
+  margin: 6px 4px 0;
+  padding: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.2px;
+  color: rgba(255, 255, 255, 0.7);
+}

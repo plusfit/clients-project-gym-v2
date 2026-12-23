@@ -1,0 +1,73 @@
+import { Component, ElementRef, OnInit, inject, viewChild } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { IonIcon, ModalController } from "@ionic/angular/standalone";
+import { ToastService } from "@shared/services/toast.service";
+import { addIcons } from "ionicons";
+import { chatbubbles } from "ionicons/icons";
+import { AiChatStore } from "../../services/ai-chat.store";
+import { drawerEnter, drawerLeave } from "./drawer.animation";
+
+const DESKTOP_QUERY = "(min-width: 768px)";
+
+/** Floating button that opens the assistant: a sheet on phones, a side drawer on wider screens */
+@Component({
+	selector: "app-ai-assistant-launcher",
+	template: `
+		<button #button type="button" aria-label="Abrir asistente" aria-haspopup="dialog" (click)="open()">
+			<ion-icon name="chatbubbles" aria-hidden="true"></ion-icon>
+		</button>
+	`,
+	styleUrls: ["./ai-assistant-launcher.component.scss"],
+	standalone: true,
+	imports: [IonIcon],
+})
+export class AiAssistantLauncherComponent implements OnInit {
+	private readonly chat = inject(AiChatStore);
+	private readonly modalController = inject(ModalController);
+	private readonly toastService = inject(ToastService);
+	private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>("button");
+	private modal?: HTMLIonModalElement;
+	private opening = false;
+
+	constructor() {
+		addIcons({ chatbubbles });
+		// Another client must never see an open conversation
+		this.chat.cleared$.pipe(takeUntilDestroyed()).subscribe(() => this.modal?.dismiss());
+	}
+
+	ngOnInit(): void {
+		if (this.chat.consumeReopen()) this.open();
+	}
+
+	async open(): Promise<void> {
+		if (this.opening || this.modal) return;
+
+		this.opening = true;
+		try {
+			const { AiChatModalComponent } = await import("../ai-chat-modal/ai-chat-modal.component");
+			const isDesktop = window.matchMedia(DESKTOP_QUERY).matches;
+			const modal = await this.modalController.create({
+				component: AiChatModalComponent,
+				cssClass: isDesktop ? "ai-chat-drawer" : "ai-chat-sheet",
+				htmlAttributes: { "aria-label": "Asistente" },
+				...(isDesktop
+					? { enterAnimation: drawerEnter, leaveAnimation: drawerLeave }
+					: { breakpoints: [0, 1], initialBreakpoint: 1, handle: true }),
+			});
+			this.modal = modal;
+			modal.onDidDismiss().then(() => {
+				this.modal = undefined;
+				// Closed by the client: a later reload should not open it again
+				this.chat.consumeReopen();
+				// Ionic does not always give the focus back after closing a sheet
+				this.button().nativeElement.focus();
+			});
+			await modal.present();
+		} catch {
+			// The chat code is downloaded on first use, which fails without a connection
+			this.toastService.showError("No pudimos abrir el asistente. Revisá tu conexión y probá de nuevo.");
+		} finally {
+			this.opening = false;
+		}
+	}
+}

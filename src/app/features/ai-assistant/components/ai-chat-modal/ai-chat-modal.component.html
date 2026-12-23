@@ -1,0 +1,149 @@
+<ion-header class="ion-no-border chat-header">
+  <div class="toolbar">
+    <h1>{{ chat.assistantName() }}</h1>
+    <button
+      type="button"
+      class="new-chat"
+      [disabled]="chat.busy() || !chat.messages().length"
+      (click)="startOver()"
+    >
+      <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+      Nueva charla
+    </button>
+    <button type="button" class="icon-button" aria-label="Cerrar asistente" (click)="close()">
+      <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+</ion-header>
+
+<ion-content class="chat-content">
+  @if (!chat.loaded()) {
+    @if (chat.error(); as message) {
+    <div class="centered" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <p>{{ message }}</p>
+      <button type="button" class="chip" (click)="chat.retryHistory()">Reintentar</button>
+    </div>
+    } @else {
+    <div class="centered" role="status">
+      <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+      <p>Cargando tu charla</p>
+    </div>
+    }
+  } @else {
+    @if (!thread().length) {
+    <div class="centered">
+      <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>
+      <h2>¿En qué te ayudo?</h2>
+      <p>Preguntame por horarios, tu rutina o tu plan. También puedo anotarte o darte de baja de un turno.</p>
+    </div>
+    }
+    <div class="thread" role="log" aria-label="Conversación">
+      @for (item of thread(); track item.message.id) {
+      <article class="message" [class.own]="item.message.role === 'user'">
+        <span class="visually-hidden">{{ item.message.role === 'user' ? 'Vos' : chat.assistantName() }}:</span>
+        <div class="bubble">@for (segment of item.segments; track $index) {@if (segment.bold) {<strong>{{ segment.text }}</strong>} @else {<ng-container>{{ segment.text }}</ng-container>}}</div>
+
+        @if (item.message.pendingAction; as action) {
+        <app-ai-action-card
+          [action]="action"
+          [running]="cardRunning(item.message)"
+          [disabled]="chat.busy()"
+          [error]="cardError(item.message)"
+          (confirm)="chat.confirmAction(action.id)"
+          (cancel)="chat.cancelAction(action.id)"
+        ></app-ai-action-card>
+        }
+
+        @if (item.message.role === 'assistant') {
+        <div class="feedback" role="group" aria-label="Valorar respuesta">
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Me sirvió"
+            [attr.aria-pressed]="item.message.feedback === 'up'"
+            (click)="chat.toggleFeedback(item.message, 'up')"
+          >
+            <ion-icon
+              [name]="item.message.feedback === 'up' ? 'thumbs-up' : 'thumbs-up-outline'"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="No me sirvió"
+            [attr.aria-pressed]="item.message.feedback === 'down'"
+            (click)="chat.toggleFeedback(item.message, 'down')"
+          >
+            <ion-icon
+              [name]="item.message.feedback === 'down' ? 'thumbs-down' : 'thumbs-down-outline'"
+              aria-hidden="true"
+            ></ion-icon>
+          </button>
+        </div>
+        }
+      </article>
+      }
+    </div>
+
+    <div role="status">
+      @if (chat.sending()) {
+      <div class="bubble typing">
+        <span class="visually-hidden">{{ chat.assistantName() }} está escribiendo</span>
+        <i></i><i></i><i></i>
+      </div>
+      }
+    </div>
+  }
+</ion-content>
+
+<ion-footer class="ion-no-border chat-footer">
+  @if (chat.loaded()) {
+    @if (chat.limitReached()) {
+    <p class="notice" role="status">
+      Usaste tus {{ chat.usage()?.limit }} mensajes de hoy. Mañana podés seguir la charla.
+    </p>
+    } @else if (chat.error()) {
+    <p class="notice error" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <span>{{ chat.error() }}</span>
+    </p>
+    }
+    @if (showQuickQuestions()) {
+    <div class="chips" role="group" aria-label="Preguntas rápidas">
+      @for (question of quickQuestions; track question.label) {
+      <button type="button" class="chip" (click)="send(question.message)">{{ question.label }}</button>
+      }
+    </div>
+    }
+  }
+
+  <form class="composer" (submit)="submit($event)">
+    <label class="visually-hidden" for="ai-chat-input">Mensaje para el asistente</label>
+    <textarea
+      #input
+      id="ai-chat-input"
+      rows="1"
+      placeholder="Escribí tu mensaje"
+      enterkeyhint="send"
+      autocapitalize="sentences"
+      [maxLength]="maxLength"
+      [value]="chat.draft()"
+      (input)="chat.setDraft(input.value)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    <button
+      type="submit"
+      class="send"
+      aria-label="Enviar mensaje"
+      [disabled]="!chat.canSend() || !chat.draft().trim()"
+    >
+      <ion-icon name="send" aria-hidden="true"></ion-icon>
+    </button>
+  </form>
+
+  @if (hint(); as text) {
+  <p class="hint">{{ text }}</p>
+  }
+</ion-footer>
