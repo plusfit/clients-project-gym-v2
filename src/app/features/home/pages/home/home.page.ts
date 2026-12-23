@@ -30,8 +30,8 @@ import { ExchangeStatus } from "@shared/enums/exchange-status.enum";
 import { DayTranslatePipe } from "@shared/pipes/day-translate.pipe";
 import { addIcons } from "ionicons";
 import { chatbubbleEllipsesOutline, chevronForwardOutline, warningOutline } from "ionicons/icons";
-import { Observable, Subject, Subscription, combineLatest, interval } from "rxjs";
-import { distinctUntilChanged, map, skip, take, takeUntil } from "rxjs/operators";
+import { Observable, Subject, Subscription, combineLatest, interval, of } from "rxjs";
+import { distinctUntilChanged, map, skip, switchMap, take, takeUntil, tap } from "rxjs/operators";
 import { RoutineCardComponent } from "../../components/routine-card/routine-card.component";
 
 @Component({
@@ -80,6 +80,7 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 	// Propiedades para días disponibles
 	availableDays: number | null = null;
 	showPaymentWarning = false;
+	private paymentWarningDismissed = false;
 	private birthdayModalShown = false;
 	showBirthdayBanner = false;
 	userName = '';
@@ -303,26 +304,29 @@ export class HomePage implements OnInit, OnDestroy, ViewWillEnter {
 	}
 
 	dismissWarning() {
+		this.paymentWarningDismissed = true;
 		this.showPaymentWarning = false;
 	}
 
 	private loadAvailableDays(): void {
-		const user = this.store.selectSnapshot(AuthState.getUser) as User | null;
-
-		if (user?._id) {
-			this.userPlanService.getAvailableDays(user._id).subscribe({
-				next: (data) => {
-					if (data) {
-						this.availableDays = data.availableDays;
-						this.showPaymentWarning = data.availableDays < 10;
+		this.user$
+			.pipe(
+				map((user) => user?._id),
+				distinctUntilChanged(),
+				tap((userId) => {
+					this.paymentWarningDismissed = false;
+					if (userId) {
+						this.userPlanService.getAvailableDays(userId).subscribe();
 					}
-				},
-				error: () => {
-					// Error silencioso, no mostrar advertencia si no se puede cargar
-					this.showPaymentWarning = false;
-				},
+				}),
+				// Valor compartido: también cambia cuando lo actualiza otra pantalla
+				switchMap((userId) => (userId ? this.userPlanService.availableDays$(userId) : of(null))),
+				takeUntil(this.destroy$),
+			)
+			.subscribe((data) => {
+				this.availableDays = data?.availableDays ?? null;
+				this.showPaymentWarning = !!data && data.availableDays < 10 && !this.paymentWarningDismissed;
 			});
-		}
 	}
 
 	isBirthday(birthday: Date): boolean {

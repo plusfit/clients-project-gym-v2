@@ -1,17 +1,19 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable, of } from "rxjs";
-import { catchError, map } from "rxjs/operators";
+import { BehaviorSubject, Observable, defer, of } from "rxjs";
+import { catchError, distinctUntilChanged, map, tap } from "rxjs/operators";
 import { environment } from "../../../../environments/environment";
+
+export interface AvailableDays {
+	availableDays: number;
+	totalDays: number;
+	planName?: string;
+	expiryDate?: string;
+}
 
 export interface AvailableDaysResponse {
 	success: boolean;
-	data: {
-		availableDays: number;
-		totalDays: number;
-		planName?: string;
-		expiryDate?: string;
-	};
+	data: AvailableDays;
 }
 
 @Injectable({
@@ -19,32 +21,50 @@ export interface AvailableDaysResponse {
 })
 export class UserPlanService {
 	private apiUrl = environment.apiUrl;
+	private readonly latest$ = new BehaviorSubject<{ userId: string; data: AvailableDays } | null>(null);
+	private lastRequestId = 0;
 
 	constructor(private http: HttpClient) {}
 
 	/**
-	 * Obtiene los días disponibles del plan del usuario
+	 * Últimos días disponibles conocidos del usuario, compartidos entre todas las pantallas.
+	 * Emite null hasta la primera carga y se actualiza con cada getAvailableDays().
+	 */
+	availableDays$(userId: string): Observable<AvailableDays | null> {
+		return this.latest$.pipe(
+			map((latest) => (latest?.userId === userId ? latest.data : null)),
+			distinctUntilChanged(),
+		);
+	}
+
+	/**
+	 * Obtiene los días disponibles del plan del usuario y los publica en availableDays$
 	 * @param userId ID del usuario
 	 * @returns Observable con la información de días disponibles
 	 */
-	getAvailableDays(userId: string): Observable<{
-		availableDays: number;
-		totalDays: number;
-		planName?: string;
-		expiryDate?: string;
-	} | null> {
+	getAvailableDays(userId: string): Observable<AvailableDays | null> {
 		const url = `${this.apiUrl}/clients/available-days/${userId}`;
 
-		return this.http.get<AvailableDaysResponse>(url).pipe(
-			map((response) => {
-				if (response.success) {
-					return response.data;
-				}
-				return null;
-			}),
-			catchError(() => {
-				return of(null);
-			}),
-		);
+		return defer(() => {
+			const requestId = ++this.lastRequestId;
+
+			return this.http.get<AvailableDaysResponse>(url).pipe(
+				map((response) => {
+					if (response.success) {
+						return response.data;
+					}
+					return null;
+				}),
+				tap((data) => {
+					// Una respuesta vieja que llega tarde no pisa a la más nueva
+					if (data && requestId === this.lastRequestId) {
+						this.latest$.next({ userId, data });
+					}
+				}),
+				catchError(() => {
+					return of(null);
+				}),
+			);
+		});
 	}
 }

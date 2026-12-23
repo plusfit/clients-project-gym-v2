@@ -210,14 +210,20 @@ export class AssignedPlanPage implements OnInit, OnDestroy {
 			this.loadingAvailableDays = true;
 
 			this.userPlanService
+				.availableDays$(this.userId)
+				.pipe(takeUntil(this.destroy$))
+				.subscribe((data) => {
+					if (data) {
+						this.availableDays = data.availableDays;
+						this.totalDays = data.totalDays;
+					}
+				});
+
+			this.userPlanService
 				.getAvailableDays(this.userId)
 				.pipe(takeUntil(this.destroy$))
 				.subscribe({
-					next: (data) => {
-						if (data) {
-							this.availableDays = data.availableDays;
-							this.totalDays = data.totalDays;
-						}
+					next: () => {
 						this.loadingAvailableDays = false;
 					},
 					error: () => {
