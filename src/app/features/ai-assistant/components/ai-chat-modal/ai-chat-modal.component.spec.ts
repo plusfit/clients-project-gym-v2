@@ -1,7 +1,7 @@
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed, fakeAsync, tick } from "@angular/core/testing";
 import { signal } from "@angular/core";
 import { ModalController } from "@ionic/angular/standalone";
-import { AiMessage } from "../../interfaces/ai-chat.interface";
+import { AiActionStatus, AiMessage } from "../../interfaces/ai-chat.interface";
 import { AiChatStore } from "../../services/ai-chat.store";
 import { AiChatModalComponent } from "./ai-chat-modal.component";
 
@@ -19,6 +19,7 @@ describe("AiChatModalComponent", () => {
 		error: signal<string | null>(null),
 		actionError: signal(null),
 		draft: signal(""),
+		arrivedIds: signal<string[]>([]),
 		accessDenied: signal(false),
 		busy: signal(false),
 		limitReached: signal(false),
@@ -27,6 +28,7 @@ describe("AiChatModalComponent", () => {
 		setDraft: jasmine.createSpy("setDraft"),
 		send: jasmine.createSpy("send"),
 		reset: jasmine.createSpy("reset"),
+		confirmAction: jasmine.createSpy("confirmAction"),
 	});
 	let store: ReturnType<typeof chat>;
 
@@ -116,5 +118,198 @@ describe("AiChatModalComponent", () => {
 
 		expect(element.querySelector(".notice")?.textContent).toContain("Usaste tus 40 mensajes de hoy");
 		expect(element.querySelector<HTMLButtonElement>(".send")?.disabled).toBeTrue();
+	});
+
+	describe("mascot and progressive reply", () => {
+		const reply = "El **lunes** tenés lugar a las 9:00, a las 18:00 y también a las 20:00. ¿Te anoto en alguno?";
+		const plain = reply.replace(/\*/g, "");
+		let reducedMotion: boolean;
+
+		const message = (id: string, extra: Partial<AiMessage> = {}): AiMessage => ({
+			id,
+			role: "assistant",
+			content: reply,
+			createdAt: "",
+			...extra,
+		});
+		const withAction = (id: string, status: AiActionStatus) =>
+			message(id, { pendingAction: { id: "a1", status, operations: [], expiresAt: "2999-01-01T00:00:00Z" } });
+		const arrive = (arrived: AiMessage) => {
+			store.messages.update((messages) => [...messages, arrived]);
+			store.arrivedIds.update((ids) => [...ids, arrived.id]);
+			fixture.detectChanges();
+		};
+		const wait = (ms: number) => {
+			tick(ms);
+			fixture.detectChanges();
+		};
+		const bubble = () => Array.from(element.querySelectorAll(".thread .bubble")).slice(-1)[0]?.textContent ?? "";
+		const mascot = () => (element.querySelector(".header-mascot") as HTMLElement).dataset["state"];
+		/** A chat with a previous message, opened inside the fake clock, with the greeting out of the way */
+		const open = (messages = [message("m0", { role: "user", content: "Hola" })]) => {
+			fixture.destroy();
+			store.messages.set(messages);
+			fixture = TestBed.createComponent(AiChatModalComponent);
+			fixture.detectChanges();
+			element = fixture.nativeElement;
+		};
+
+		beforeEach(() => {
+			reducedMotion = false;
+			const matchMedia = window.matchMedia.bind(window);
+			spyOn(window, "matchMedia").and.callFake((query) =>
+				query.includes("reduced-motion") ? ({ matches: reducedMotion } as MediaQueryList) : matchMedia(query),
+			);
+		});
+
+		it("writes the reply while talking, then shows the card and the feedback, within 1.5 s", fakeAsync(() => {
+			open();
+			arrive(withAction("m1", "pending"));
+
+			expect(mascot()).toBe("talking");
+			expect(plain.startsWith(bubble())).toBeTrue();
+			expect(bubble().length).toBeLessThan(plain.length);
+			expect(element.querySelector("app-ai-action-card")).toBeNull();
+			expect(element.querySelector(".feedback")).toBeNull();
+
+			wait(200);
+			expect(bubble()).not.toContain("*");
+			wait(1300);
+			expect(bubble()).toBe(plain);
+			expect(mascot()).toBe("idle");
+			expect(element.querySelector("app-ai-action-card")).not.toBeNull();
+			expect(element.querySelector(".feedback")).not.toBeNull();
+			fixture.destroy();
+		}));
+
+		it("gives screen readers the whole reply once from the start", fakeAsync(() => {
+			open();
+			arrive(message("m1"));
+			const article = element.querySelector(".message.live") as HTMLElement;
+			for (const ms of [0, 1500]) {
+				wait(ms);
+				expect(article.querySelector(".full-text")?.textContent).toBe(plain);
+				expect(article.querySelector(".bubble")?.getAttribute("aria-hidden")).toBe("true");
+			}
+		}));
+
+		it("shows everything with a tap and leaves no timers behind", fakeAsync(() => {
+			open();
+			arrive(message("m1"));
+			element.querySelector<HTMLElement>(".thread")?.click();
+			fixture.detectChanges();
+			expect(bubble()).toBe(plain);
+			expect(mascot()).toBe("idle");
+			// Angular's own render timer; without the final flush, fakeAsync fails if any other is still pending
+			tick(20);
+		}, { flush: false }));
+
+		it("never replays the history, nor a reply that arrived while the chat was closed", fakeAsync(() => {
+			store.arrivedIds.set(["m1"]);
+			open([message("m1")]);
+			expect(bubble()).toBe(plain);
+			expect(mascot()).toBe("idle");
+
+			store.messages.set([message("m1"), message("m2")]);
+			fixture.detectChanges();
+			expect(bubble()).toBe(plain);
+			expect(mascot()).toBe("idle");
+			expect(element.querySelector(".live")).toBeNull();
+		}));
+
+		it("shows the reply at once with reduced motion", fakeAsync(() => {
+			reducedMotion = true;
+			open();
+			arrive(withAction("m1", "pending"));
+			expect(bubble()).toBe(plain);
+			expect(mascot()).toBe("idle");
+			expect(element.querySelector("app-ai-action-card")).not.toBeNull();
+			fixture.destroy();
+		}));
+
+		const endings: Record<string, () => void> = {
+			"closing the chat": () => {
+				fixture.destroy();
+				element = document.createElement("div");
+			},
+			"a reset or a logout": () => {
+				store.messages.set([]);
+				store.arrivedIds.set([]);
+				store.loaded.set(false);
+				fixture.detectChanges();
+			},
+			"sending another message": () => {
+				store.draft.set("otra");
+				pressEnter();
+				fixture.detectChanges();
+			},
+		};
+		for (const [name, end] of Object.entries(endings)) {
+			it(`stops the timers of the reply on ${name}`, fakeAsync(() => {
+				open();
+				arrive(message("m1"));
+				wait(80);
+				end();
+				expect(element.querySelector(".writing")).toBeNull();
+				// Angular's own render timer; without the final flush, fakeAsync fails if any other is still pending
+				tick(20);
+			}, { flush: false }));
+		}
+
+		it("greets in an empty chat for a moment", fakeAsync(() => {
+			open([]);
+			expect(element.querySelector<HTMLElement>(".greeting")?.dataset["state"]).toBe("happy");
+			wait(1800);
+			expect(element.querySelector<HTMLElement>(".greeting")?.dataset["state"]).toBe("idle");
+		}));
+
+		it("thinks while the reply or an action is on its way", () => {
+			store.sending.set(true);
+			store.busy.set(true);
+			fixture.detectChanges();
+			expect(mascot()).toBe("thinking");
+			expect(element.querySelector(".pending-reply")?.textContent).toContain("Coach está escribiendo");
+			expect(element.querySelector<HTMLElement>(".pending-reply app-ai-mascot")?.dataset["state"]).toBe("thinking");
+		});
+
+		it("celebrates a confirmed action briefly, but not one read from the history", fakeAsync(() => {
+			open([withAction("m1", "confirmed")]);
+			expect(mascot()).toBe("idle");
+
+			open([withAction("m1", "pending")]);
+			store.messages.set([withAction("m1", "confirmed")]);
+			fixture.detectChanges();
+			expect(mascot()).toBe("happy");
+			wait(1800);
+			expect(mascot()).toBe("idle");
+		}));
+
+		it("is sorry for a failed action, an error and a missing access", fakeAsync(() => {
+			open([withAction("m1", "pending")]);
+			store.messages.set([withAction("m1", "failed")]);
+			fixture.detectChanges();
+			expect(mascot()).toBe("sorry");
+
+			open();
+			expect(mascot()).toBe("idle");
+			store.error.set("Sin servicio");
+			fixture.detectChanges();
+			expect(mascot()).toBe("sorry");
+
+			store.error.set(null);
+			store.accessDenied.set(true);
+			fixture.detectChanges();
+			expect(mascot()).toBe("sorry");
+		}));
+
+		it("puts one avatar per group of replies", () => {
+			const user = (id: string) => message(id, { role: "user" });
+			store.messages.set([message("m1"), message("m2"), user("m3"), message("m4"), message("m5"), message("m6")]);
+			fixture.detectChanges();
+			const withAvatar = Array.from(element.querySelectorAll(".thread .message")).map(
+				(article) => !!article.querySelector(".avatar"),
+			);
+			expect(withAvatar).toEqual([false, true, false, false, false, true]);
+		});
 	});
 });

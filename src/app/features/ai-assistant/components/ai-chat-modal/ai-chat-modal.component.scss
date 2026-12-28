@@ -1,5 +1,6 @@
 :host {
   --focus-color: #90caf9;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   background: var(--ion-background-color);
 }
 
@@ -35,7 +36,8 @@ ion-icon {
 
 /* Header */
 .chat-header {
-  background: var(--ion-card-background) !important;
+  --mascot-ink: var(--ion-color-primary-shade);
+  background: var(--ion-color-primary-shade) !important;
   box-shadow: none;
 }
 
@@ -44,7 +46,7 @@ ion-icon {
   align-items: center;
   gap: 4px;
   /* The top space also clears the handle of the sheet */
-  padding: calc(12px + var(--ion-safe-area-top, 0px)) 4px 4px 16px;
+  padding: calc(12px + var(--ion-safe-area-top, 0px)) 4px 4px 14px;
 
   h1 {
     flex: 1;
@@ -90,29 +92,45 @@ ion-icon {
   }
 }
 
+.header-mascot {
+  width: 40px;
+  margin-right: 6px;
+}
+
 /* Conversation */
 .chat-content {
   --background: var(--ion-background-color);
-  --padding-start: 16px;
-  --padding-end: 16px;
+  --padding-start: 12px;
+  --padding-end: 12px;
   --padding-top: 16px;
   --padding-bottom: 16px;
 }
 
+.flow {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 .centered {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 100%;
   max-width: 320px;
   margin: 0 auto;
   text-align: center;
 
-  > ion-icon {
-    font-size: 40px;
-    color: var(--focus-color);
+  .hero {
+    width: 120px;
+    margin-bottom: 8px;
+  }
+
+  .greeting {
+    width: 156px;
+    margin-bottom: 12px;
   }
 
   h2 {
@@ -124,10 +142,6 @@ ion-icon {
   p {
     margin: 0;
     letter-spacing: 0.2px;
-  }
-
-  ion-spinner {
-    color: var(--focus-color);
   }
 
   .chip {
@@ -142,16 +156,31 @@ ion-icon {
 }
 
 .message {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-self: flex-start;
-  max-width: 88%;
+  max-width: 100%;
+  padding-left: 44px;
 
   &.own {
     align-self: flex-end;
     align-items: flex-end;
+    max-width: 88%;
+    padding-left: 0;
   }
+}
+
+.avatar {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 36px;
+}
+
+.full-text {
+  user-select: none;
 }
 
 .bubble {
@@ -164,11 +193,16 @@ ion-icon {
   color: white;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--ion-card-background);
-  border-radius: 14px 14px 14px 4px;
+  background: #1b2838;
+  border-radius: 4px 14px 14px;
 
+  span,
   strong {
     letter-spacing: inherit;
+  }
+
+  strong {
+    color: #ffe27a;
   }
 
   .own & {
@@ -187,7 +221,7 @@ ion-icon {
     color: rgba(255, 255, 255, 0.6);
 
     &[aria-pressed='true'] {
-      color: var(--focus-color);
+      color: #fbd616;
     }
 
     ion-icon {
@@ -196,26 +230,22 @@ ion-icon {
   }
 }
 
+.pending-reply {
+  margin-top: 12px;
+}
+
+/* Three pieces with the slant of the logo */
 .typing {
   display: flex;
-  gap: 5px;
-  margin-top: 12px;
-  padding: 16px;
+  gap: 6px;
+  padding: 17px 16px;
 
   i {
-    width: 7px;
-    height: 7px;
-    background: rgba(255, 255, 255, 0.7);
-    border-radius: 50%;
-    animation: typing 1.2s ease-in-out infinite;
-
-    &:nth-of-type(2) {
-      animation-delay: 0.15s;
-    }
-
-    &:nth-of-type(3) {
-      animation-delay: 0.3s;
-    }
+    width: 8px;
+    height: 9px;
+    background: #fbd616;
+    border-radius: 2px;
+    transform: skewX(-16deg);
   }
 }
 
@@ -223,19 +253,109 @@ ion-icon {
   0%,
   60%,
   100% {
-    opacity: 0.35;
-    transform: none;
+    opacity: 0.4;
+    transform: skewX(-16deg);
   }
 
   30% {
     opacity: 1;
-    transform: translateY(-4px);
+    transform: translateY(-4px) skewX(-16deg);
   }
 }
 
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+.typing i {
+  animation: typing 1.2s ease-in-out infinite;
+
+  &:nth-of-type(2) {
+    animation-delay: 0.15s;
+  }
+
+  &:nth-of-type(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+.greeting {
+  animation: pop-in 0.5s var(--ease-out) backwards;
+}
+
+.live .bubble,
+.pending-reply {
+  transform-origin: 0 0;
+  animation: pop-in 0.28s var(--ease-out) backwards;
+}
+
+.live.own .bubble {
+  transform-origin: 100% 100%;
+}
+
+.writing > * {
+  animation: fade-in 0.16s ease-out;
+}
+
+/* Only fades: its buttons can be pressed from the first moment, so they must not move */
+.live app-ai-action-card,
+.live .feedback {
+  animation: fade-in 0.2s ease-out;
+}
+
+.chips .chip {
+  animation: pop-in 0.3s var(--ease-out) backwards;
+
+  &:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+}
+
+.chip,
+.send,
+.feedback ion-icon {
+  transition: transform 0.15s var(--ease-out);
+}
+
+.chip:active,
+.send:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.feedback [aria-pressed='true'] ion-icon {
+  transform: scale(1.15) rotate(-8deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .typing i {
-    animation: none;
+  .typing i,
+  .greeting,
+  .bubble,
+  .bubble > *,
+  .pending-reply,
+  app-ai-action-card,
+  .feedback,
+  .feedback ion-icon,
+  .chip,
+  .send {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -276,6 +396,9 @@ ion-icon {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-height: 40px;
   padding: 0 14px;
   font-size: 0.85rem;
@@ -284,6 +407,11 @@ ion-icon {
   background: rgba(var(--ion-color-primary-rgb), 0.25);
   border: 1px solid rgba(144, 202, 249, 0.45);
   border-radius: 20px;
+
+  ion-icon {
+    font-size: 17px;
+    color: #fbd616;
+  }
 }
 
 .composer {
@@ -325,8 +453,14 @@ textarea {
   place-items: center;
   width: 46px;
   height: 46px;
-  background: var(--ion-color-primary);
+  color: #121212;
+  background: #fbd616;
   border-radius: 12px;
+
+  &:disabled {
+    color: white;
+    background: rgba(255, 255, 255, 0.2);
+  }
 
   ion-icon {
     font-size: 20px;

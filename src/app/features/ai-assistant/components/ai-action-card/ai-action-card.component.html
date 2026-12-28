@@ -1,4 +1,4 @@
-<section class="card" [class]="status()" [attr.aria-busy]="running() !== null" aria-label="Cambio de horarios">
+<section class="card" [class]="status()" [class.decided]="decided()" [attr.aria-busy]="running() !== null" aria-label="Cambio de horarios">
   <h3 #heading class="heading" tabindex="-1">
     <ion-icon [name]="view().icon" aria-hidden="true"></ion-icon>
     <span>{{ view().title }}</span>
@@ -6,7 +6,7 @@
 
   <ul class="operations">
     @for (operation of action().operations; track $index) {
-    <li>
+    <li [class]="operation.type">
       <ion-icon
         [name]="operation.type === 'enroll' ? 'add-circle-outline' : 'remove-circle-outline'"
         aria-hidden="true"

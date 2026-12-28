@@ -1,29 +1,47 @@
-import { Component, computed, effect, inject, signal, untracked, viewChild } from "@angular/core";
+import {
+	Component,
+	DestroyRef,
+	ElementRef,
+	afterNextRender,
+	computed,
+	effect,
+	inject,
+	signal,
+	untracked,
+	viewChild,
+} from "@angular/core";
 import {
 	IonContent,
 	IonFooter,
 	IonHeader,
 	IonIcon,
-	IonSpinner,
 	ModalController,
 } from "@ionic/angular/standalone";
 import { addIcons } from "ionicons";
 import {
 	alertCircleOutline,
-	chatbubblesOutline,
+	barbellOutline,
+	calendarOutline,
 	closeOutline,
 	createOutline,
-	lockClosedOutline,
+	ribbonOutline,
 	send,
 	thumbsDown,
 	thumbsDownOutline,
 	thumbsUp,
 	thumbsUpOutline,
 } from "ionicons/icons";
-import { AI_MESSAGE_MAX_LENGTH, AiMessage } from "../../interfaces/ai-chat.interface";
+import { AI_LOCAL_MESSAGE_PREFIX, AI_MESSAGE_MAX_LENGTH, AiActionStatus, AiMessage } from "../../interfaces/ai-chat.interface";
 import { AiChatStore } from "../../services/ai-chat.store";
 import { messageSegments } from "../../utils/message-segments";
+import { revealDuration, revealPieces } from "../../utils/reveal-pieces";
 import { AiActionCardComponent } from "../ai-action-card/ai-action-card.component";
+import { AiMascotComponent, AiMascotState } from "../ai-mascot/ai-mascot.component";
+
+const REVEAL_STEP_MS = 40;
+const CELEBRATION_MS = 1800;
+/** Distance to the end of the conversation that still counts as reading the end */
+const END_MARGIN_PX = 48;
 
 @Component({
 	selector: "app-ai-chat-modal",
@@ -35,31 +53,71 @@ import { AiActionCardComponent } from "../ai-action-card/ai-action-card.componen
 		IonFooter,
 		IonHeader,
 		IonIcon,
-		IonSpinner,
 		AiActionCardComponent,
+		AiMascotComponent,
 	],
 })
 export class AiChatModalComponent {
 	protected readonly chat = inject(AiChatStore);
 	private readonly modalController = inject(ModalController);
+	private readonly destroyRef = inject(DestroyRef);
 	private readonly content = viewChild.required(IonContent);
+	private readonly flow = viewChild.required<ElementRef<HTMLElement>>("flow");
 
 	protected readonly maxLength = AI_MESSAGE_MAX_LENGTH;
 	protected readonly quickQuestions = [
-		{ label: "Horarios libres hoy", message: "¿Qué horarios libres hay hoy?" },
-		{ label: "Mi rutina", message: "¿Cuál es mi rutina?" },
-		{ label: "Estado de mi plan", message: "¿Cuál es el estado de mi plan?" },
+		{ icon: "calendar-outline", label: "Horarios libres hoy", message: "¿Qué horarios libres hay hoy?" },
+		{ icon: "barbell-outline", label: "Mi rutina", message: "¿Cuál es mi rutina?" },
+		{ icon: "ribbon-outline", label: "Estado de mi plan", message: "¿Cuál es el estado de mi plan?" },
 	];
 	/** Quick questions are offered each time the chat opens, until the client writes something */
 	private readonly askedSinceOpen = signal(false);
 
 	protected readonly thread = computed(() =>
-		this.chat.messages().map((message) => ({
-			message,
-			segments:
-				message.role === "assistant" ? messageSegments(message.content) : [{ text: message.content, bold: false }],
-		})),
+		this.chat.messages().map((message, index, messages) => {
+			const isAssistant = message.role === "assistant";
+			const segments = isAssistant ? messageSegments(message.content) : [{ text: message.content, bold: false }];
+			return {
+				message,
+				segments,
+				text: segments.map(({ text }) => text).join(""),
+				isLast: index === messages.length - 1,
+				/** The mascot sits next to the last message of each group */
+				hasAvatar: isAssistant && messages[index + 1]?.role !== "assistant",
+			};
+		}),
 	);
+
+	/** Replies that were already there when the chat opened are history: they are shown at once */
+	private readonly arrivedBefore = new Set(this.chat.arrivedIds());
+	private readonly liveIds = computed(
+		() => new Set(this.chat.arrivedIds().filter((id) => !this.arrivedBefore.has(id))),
+	);
+	private readonly revealedId = signal<string | null>(null);
+	private readonly revealedPieces = signal<{ id: string | null; count: number }>({ id: null, count: 0 });
+	/** The reply the mascot is writing right now */
+	protected readonly revealing = computed(() => {
+		const last = this.thread().slice(-1)[0];
+		if (!last || !this.liveIds().has(last.message.id) || last.message.id === this.revealedId()) return null;
+		return prefersReducedMotion() ? null : { id: last.message.id, pieces: revealPieces(last.segments) };
+	}, { equal: (a, b) => a?.id === b?.id });
+	protected readonly writtenSegments = computed(() => {
+		const revealing = this.revealing();
+		if (!revealing) return [];
+		const { id, count } = this.revealedPieces();
+		return revealing.pieces.slice(0, id === revealing.id ? count : 1);
+	});
+
+	/** What the last proposal turned into while the chat was open */
+	private readonly outcome = signal<"happy" | "sorry" | null>(null);
+	protected readonly mascot = computed<AiMascotState>(() => {
+		if (this.chat.accessDenied()) return "sorry";
+		if (!this.chat.loaded()) return this.chat.error() ? "sorry" : "thinking";
+		if (this.chat.busy()) return "thinking";
+		if (this.outcome() === "happy") return "happy";
+		if (this.revealing()) return "talking";
+		return this.chat.error() || this.chat.actionError() || this.outcome() ? "sorry" : "idle";
+	});
 	protected readonly showQuickQuestions = computed(() => {
 		// A decision waiting at the end of the conversation comes first
 		const isDeciding = this.chat.messages().slice(-1)[0]?.pendingAction?.status === "pending";
@@ -74,14 +132,20 @@ export class AiChatModalComponent {
 	});
 
 	private lastMessageId: string | undefined;
+	private actionStatuses = new Map<string, AiActionStatus>();
+	private isGreeting = false;
+	private isDestroyed = false;
+	/** Off while the client reads something above */
+	private followsEnd = true;
 
 	constructor() {
 		addIcons({
 			alertCircleOutline,
-			chatbubblesOutline,
+			barbellOutline,
+			calendarOutline,
 			closeOutline,
 			createOutline,
-			lockClosedOutline,
+			ribbonOutline,
 			send,
 			thumbsDown,
 			thumbsDownOutline,
@@ -92,14 +156,43 @@ export class AiChatModalComponent {
 		this.chat.error.set(null);
 		this.chat.loadHistory();
 
-		// Follow the conversation, but stay put when only a card or the feedback of a message changes
-		effect(() => {
-			const lastMessageId = this.chat.messages().slice(-1)[0]?.id;
-			const isFirstRender = this.lastMessageId === undefined;
-			if (lastMessageId === this.lastMessageId) return;
-			this.lastMessageId = lastMessageId;
-			untracked(() => this.scrollToEnd(!isFirstRender));
+		effect((onCleanup) => {
+			const revealing = this.revealing();
+			if (!revealing) return;
+			const { id, pieces } = revealing;
+			const duration = revealDuration(pieces.length);
+			const step = Math.max(1, Math.ceil((pieces.length * REVEAL_STEP_MS) / duration));
+			let count = step;
+			untracked(() => this.revealedPieces.set({ id, count }));
+			const steps = setInterval(() => this.revealedPieces.set({ id, count: (count += step) }), REVEAL_STEP_MS);
+			// Ends on time even if the browser slows the steps down
+			const end = setTimeout(() => this.finishReveal(), duration);
+			onCleanup(() => {
+				clearInterval(steps);
+				clearTimeout(end);
+			});
 		});
+
+		effect(() => {
+			const messages = this.chat.messages();
+			const isEmpty = this.chat.loaded() && !messages.length;
+			untracked(() => this.updateOutcome(messages, isEmpty));
+		});
+		effect((onCleanup) => {
+			if (this.outcome() !== "happy") return;
+			const timer = setTimeout(() => this.outcome.set(null), CELEBRATION_MS);
+			onCleanup(() => clearTimeout(timer));
+		});
+
+		// What the client has just sent is always shown, wherever they were reading
+		effect(() => {
+			const last = this.chat.messages().slice(-1)[0];
+			if (last?.id === this.lastMessageId) return;
+			this.lastMessageId = last?.id;
+			if (last?.role === "user") this.followsEnd = true;
+		});
+		this.destroyRef.onDestroy(() => (this.isDestroyed = true));
+		afterNextRender(() => this.followConversation());
 	}
 
 	protected close(): void {
@@ -114,11 +207,14 @@ export class AiChatModalComponent {
 	protected send(text: string): void {
 		if (!text.trim() || !this.chat.canSend()) return;
 		this.askedSinceOpen.set(true);
+		this.outcome.set(null);
+		this.finishReveal();
 		this.chat.send(text);
 	}
 
 	protected startOver(): void {
 		this.askedSinceOpen.set(false);
+		this.outcome.set(null);
 		this.chat.reset();
 	}
 
@@ -140,9 +236,66 @@ export class AiChatModalComponent {
 		return running && running.id === message.pendingAction?.id ? running.type : null;
 	}
 
-	private scrollToEnd(animated: boolean): void {
-		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		// Wait for the new message to be laid out
-		setTimeout(() => this.content().scrollToBottom?.(animated && !reducedMotion ? 250 : 0), 50);
+	/** Also what a tap on the conversation does: the rest of the reply appears at once */
+	protected finishReveal(): void {
+		const revealing = this.revealing();
+		if (revealing) this.revealedId.set(revealing.id);
 	}
+
+	protected confirmAction(id: string): void {
+		this.outcome.set(null);
+		this.followsEnd = true;
+		this.chat.confirmAction(id);
+	}
+
+	/** Messages that appeared while the chat was open; the history never animates */
+	protected isLive(message: AiMessage): boolean {
+		return this.liveIds().has(message.id) || message.id.startsWith(AI_LOCAL_MESSAGE_PREFIX);
+	}
+
+	private updateOutcome(messages: AiMessage[], isEmpty: boolean): void {
+		const statuses = new Map<string, AiActionStatus>();
+		for (const { pendingAction: action } of messages) {
+			if (!action) continue;
+			statuses.set(action.id, action.status);
+			if (this.actionStatuses.get(action.id) !== "pending") continue;
+			if (action.status === "confirmed") this.outcome.set("happy");
+			if (action.status === "failed") this.outcome.set("sorry");
+		}
+		this.actionStatuses = statuses;
+
+		if (isEmpty && !this.isGreeting) this.outcome.set("happy");
+		this.isGreeting = isEmpty;
+	}
+
+	/**
+	 * Keeps the end of the conversation in view as it grows, before each paint, so what appears is already in its
+	 * final place. Scrolling up stops it and coming back to the end resumes it.
+	 */
+	private async followConversation(): Promise<void> {
+		const scroller = await this.content().getScrollElement?.();
+		if (!scroller || this.isDestroyed) return;
+
+		let lastTop = scroller.scrollTop;
+		const onScroll = () => {
+			const top = scroller.scrollTop;
+			if (scroller.scrollHeight - top - scroller.clientHeight < END_MARGIN_PX) this.followsEnd = true;
+			else if (top < lastTop) this.followsEnd = false;
+			lastTop = top;
+		};
+		const resizes = new ResizeObserver(() => {
+			if (this.followsEnd && this.chat.messages().length) scroller.scrollTop = scroller.scrollHeight;
+		});
+		scroller.addEventListener("scroll", onScroll, { passive: true });
+		resizes.observe(scroller);
+		resizes.observe(this.flow().nativeElement);
+		this.destroyRef.onDestroy(() => {
+			scroller.removeEventListener("scroll", onScroll);
+			resizes.disconnect();
+		});
+	}
+}
+
+function prefersReducedMotion(): boolean {
+	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

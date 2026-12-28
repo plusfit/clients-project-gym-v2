@@ -3,18 +3,19 @@
 }
 
 .card {
-  --status-color: #90caf9;
+  --status-color: #fbd616;
   padding: 14px;
-  background: var(--ion-card-background);
+  background: #16202d;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 12px;
 
   &.pending {
-    border-color: var(--ion-color-primary-tint);
+    border-color: rgba(251, 214, 22, 0.55);
   }
 
   &.confirmed {
-    --status-color: var(--ion-color-success-tint);
+    --status-color: #81c784;
+    border-color: rgba(129, 199, 132, 0.55);
   }
 
   &.cancelled,
@@ -82,6 +83,15 @@
 
   strong {
     margin-right: 4px;
+    color: white;
+  }
+
+  .enroll ion-icon {
+    color: #81c784;
+  }
+
+  .unenroll ion-icon {
+    color: #ffab91;
   }
 }
 
@@ -136,5 +146,37 @@
     height: 16px;
     margin-right: 6px;
     color: white;
+  }
+}
+
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+.decided.confirmed .heading ion-icon {
+  animation: stamp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.decided .result {
+  animation: appear 0.3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading ion-icon,
+  .result {
+    animation: none !important;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-20deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

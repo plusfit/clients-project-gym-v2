@@ -48,6 +48,8 @@ export class AiActionCardComponent {
 
 	private readonly heading = viewChild.required<ElementRef<HTMLElement>>("heading");
 	private readonly timedOut = signal(false);
+	/** The result only celebrates for the client who has just decided, not when read from the history */
+	protected readonly decided = signal(false);
 
 	readonly status = computed<AiActionStatus>(() => {
 		const { status } = this.action();
@@ -79,6 +81,7 @@ export class AiActionCardComponent {
 	}
 
 	decide(decision: "confirm" | "cancel"): void {
+		this.decided.set(true);
 		// The buttons are about to be disabled and removed: keep the focus inside the card
 		this.heading().nativeElement.focus();
 		if (decision === "confirm") this.confirm.emit();
