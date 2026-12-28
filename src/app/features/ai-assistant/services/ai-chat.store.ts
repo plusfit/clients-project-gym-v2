@@ -9,6 +9,7 @@ import { EMPTY, MonoTypeOperatorFunction, Subject, Subscription, timer } from "r
 import { catchError, concatMap, distinctUntilChanged, finalize, first, map, take, takeUntil } from "rxjs/operators";
 import {
 	AI_DEFAULT_ASSISTANT_NAME,
+	AI_LOCAL_MESSAGE_PREFIX,
 	AI_MESSAGE_MAX_LENGTH,
 	AiFeedback,
 	AiMessage,
@@ -56,6 +57,8 @@ export class AiChatStore {
 	readonly error = signal<string | null>(null);
 	readonly actionError = signal<{ id: string; text: string } | null>(null);
 	readonly draft = signal("");
+	/** Replies received live, oldest first, as opposed to the ones read from the history */
+	readonly arrivedIds = signal<string[]>([]);
 	/** The account may not use the assistant (403), so retrying cannot help */
 	readonly accessDenied = signal(false);
 
@@ -140,7 +143,7 @@ export class AiChatStore {
 		this.error.set(null);
 		this.sending.set(true);
 		const localMessage: AiMessage = {
-			id: `local-${++this.localMessages}`,
+			id: `${AI_LOCAL_MESSAGE_PREFIX}${++this.localMessages}`,
 			role: "user",
 			content,
 			createdAt: new Date().toISOString(),
@@ -191,6 +194,7 @@ export class AiChatStore {
 			.subscribe({
 				next: ({ messages, usage }) => {
 					this.messages.set(messages);
+					this.arrivedIds.set([]);
 					this.usage.set(usage);
 					this.actionError.set(null);
 				},
@@ -308,6 +312,7 @@ export class AiChatStore {
 	}
 
 	private addMessage(message: AiMessage): void {
+		this.arrivedIds.update((ids) => [...ids, message.id]);
 		this.messages.update((messages) =>
 			withOneCardPerAction([...messages.filter(({ id }) => id !== message.id), message]),
 		);
@@ -382,6 +387,7 @@ export class AiChatStore {
 		this.cleared$.next();
 		this.assistantName.set(AI_DEFAULT_ASSISTANT_NAME);
 		this.messages.set([]);
+		this.arrivedIds.set([]);
 		this.usage.set(null);
 		this.loaded.set(false);
 		this.accessDenied.set(false);

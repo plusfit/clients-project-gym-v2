@@ -93,6 +93,19 @@ describe("AiChatStore", () => {
 		expect(chat.canSend()).toBeTrue();
 	});
 
+	it("tells the replies that arrive live from the history, and forgets them on reset", () => {
+		start([reply("m1")]);
+		expect(chat.arrivedIds()).toEqual([]);
+
+		chat.send("hola");
+		ok(expect$("POST", "/chat"), { message: reply("m2"), usage });
+		expect(chat.arrivedIds()).toEqual(["m2"]);
+
+		chat.reset();
+		ok(expect$("POST", "/reset"), { messages: [], usage });
+		expect(chat.arrivedIds()).toEqual([]);
+	});
+
 	it("shows the first history error and lets the client retry", () => {
 		signIn("u1");
 		chat = TestBed.inject(AiChatStore);

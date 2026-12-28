@@ -45,3 +45,5 @@ export type AiConfirmResult = { action: AiPendingAction; message: AiMessage };
 
 export const AI_MESSAGE_MAX_LENGTH = 1000;
 export const AI_DEFAULT_ASSISTANT_NAME = "Asistente Plusfit";
+/** Ids of the messages shown before the server answers */
+export const AI_LOCAL_MESSAGE_PREFIX = "local-";
