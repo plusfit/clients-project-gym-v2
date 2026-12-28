@@ -41,5 +41,4 @@ export class AiMascotComponent {
 	protected readonly pageHidden = inject(PAGE_HIDDEN);
 	protected readonly openEye =
 		"M541 621V462A103 103 0 0 1 747 462V621H685V505C685 462 667 430 643 430C619 430 602 462 602 505V621Z";
-	protected readonly openEyeCentre = "M590 621V490C590 440 615 410 643 410C671 410 697 440 697 490V621Z";
 }

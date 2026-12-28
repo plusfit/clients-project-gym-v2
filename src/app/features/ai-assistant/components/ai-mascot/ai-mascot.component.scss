@@ -35,7 +35,8 @@ svg {
 }
 
 .eyes,
-.blink {
+.blink,
+.open-right {
   transform-origin: 895px 621px;
 }
 
@@ -43,7 +44,6 @@ svg {
   transform-origin: 895px 667px;
 }
 
-.pupil,
 .open-right {
   opacity: 0;
 }
@@ -51,15 +51,24 @@ svg {
 /* Poses. They stand on their own, so a still mascot also tells its state */
 :host([data-state='thinking']) {
   .figure {
-    transform: rotate(-4deg);
+    transform: rotate(-7deg);
+  }
+
+  .leaf {
+    transform: rotate(14deg);
   }
 
   .eyes {
-    transform: translate(60px, -60px);
+    transform: translate(80px, -70px);
+  }
+
+  /* One eye higher than the other, like a raised eyebrow */
+  .open-right {
+    transform: translateY(-70px);
   }
 
   .mouth {
-    transform: translate(40px, 80px) scale(0.36, 0.32);
+    transform: translate(110px, 70px) rotate(-10deg) scale(0.4, 0.26);
   }
 }
 
@@ -92,7 +101,6 @@ svg {
     opacity: 0;
   }
 
-  .pupil,
   .open-right {
     opacity: 1;
   }
@@ -113,6 +121,7 @@ svg {
 .figure,
 .leaf,
 .eyes,
+.open-right,
 .mouth {
   transition: transform 0.3s var(--mascot-ease);
 }
@@ -122,12 +131,29 @@ svg {
 }
 
 :host(.moving[data-state='thinking']) {
+  /* One 3.6 s scene: ponders to one side, blinks, ponders to the other */
+  .figure {
+    animation: ponder 3.6s ease-in-out infinite;
+  }
+
   .eyes {
-    animation: look-around 2.4s ease-in-out infinite;
+    animation: look-around 3.6s ease-in-out infinite;
+  }
+
+  .open-right {
+    animation: raise-eye 3.6s ease-in-out infinite;
+  }
+
+  .blink {
+    animation: blink-twice 3.6s ease-in-out infinite;
+  }
+
+  .mouth {
+    animation: hum 3.6s ease-in-out infinite;
   }
 
   .leaf {
-    animation: wiggle 1.2s ease-in-out infinite;
+    animation: wiggle 0.9s ease-in-out infinite;
   }
 }
 
@@ -174,16 +200,79 @@ svg {
   }
 }
 
-@keyframes look-around {
+@keyframes ponder {
   0%,
-  35%,
+  38%,
   100% {
-    transform: translate(70px, -60px);
+    transform: rotate(-8deg);
   }
 
   50%,
-  85% {
-    transform: translate(-80px, -60px);
+  88% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes look-around {
+  0%,
+  38%,
+  100% {
+    transform: translate(90px, -75px);
+  }
+
+  50%,
+  88% {
+    transform: translate(-35px, 25px);
+  }
+}
+
+@keyframes raise-eye {
+  0%,
+  38%,
+  100% {
+    transform: translateY(-75px);
+  }
+
+  50%,
+  88% {
+    transform: translateY(-45px);
+  }
+}
+
+@keyframes blink-twice {
+  0%,
+  40%,
+  48%,
+  90%,
+  98%,
+  100% {
+    transform: none;
+  }
+
+  44%,
+  94% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes hum {
+  0%,
+  38%,
+  100% {
+    transform: translate(110px, 70px) rotate(-10deg) scale(0.4, 0.26);
+  }
+
+  19% {
+    transform: translate(110px, 70px) rotate(-10deg) scale(0.26, 0.34);
+  }
+
+  50%,
+  88% {
+    transform: translate(-110px, 70px) rotate(10deg) scale(0.4, 0.26);
+  }
+
+  69% {
+    transform: translate(-110px, 70px) rotate(10deg) scale(0.26, 0.34);
   }
 }
 
