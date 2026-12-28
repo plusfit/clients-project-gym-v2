@@ -23,6 +23,7 @@ export class UserPlanService {
 	private apiUrl = environment.apiUrl;
 	private readonly latest$ = new BehaviorSubject<{ userId: string; data: AvailableDays } | null>(null);
 	private lastRequestId = 0;
+	private lastPublishedId = 0;
 
 	constructor(private http: HttpClient) {}
 
@@ -56,8 +57,9 @@ export class UserPlanService {
 					return null;
 				}),
 				tap((data) => {
-					// Una respuesta vieja que llega tarde no pisa a la más nueva
-					if (data && requestId === this.lastRequestId) {
+					// Una respuesta vieja que llega tarde no pisa a una más nueva que ya se publicó
+					if (data && requestId > this.lastPublishedId) {
+						this.lastPublishedId = requestId;
 						this.latest$.next({ userId, data });
 					}
 				}),

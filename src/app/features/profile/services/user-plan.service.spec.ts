@@ -92,6 +92,18 @@ describe("shared available days", () => {
 		expect(current!).toEqual({ availableDays: 9, totalDays: 30 });
 	});
 
+	it("uses an older response when the newer load fails", () => {
+		let current: AvailableDays | null = null;
+		service.availableDays$("u1").subscribe((value) => (current = value));
+		service.getAvailableDays("u1").subscribe();
+		service.getAvailableDays("u1").subscribe();
+		const [older, newer] = backend.match((r) => r.url.endsWith("/u1"));
+		newer.flush(null, { status: 500, statusText: "error" });
+		older.flush({ success: true, data: { availableDays: 3, totalDays: 30 } });
+
+		expect(current!).toEqual({ availableDays: 3, totalDays: 30 });
+	});
+
 	it("updates the schedule page after a refresh from elsewhere", async () => {
 		const page = await createPage(SchedulePageComponent);
 		expect(page.availableDays).toBe(20);
