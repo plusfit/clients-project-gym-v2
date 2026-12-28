@@ -60,15 +60,23 @@ describe("AiActionCardComponent", () => {
 		});
 	}
 
-	it("expires on screen, but not while a decision is running", fakeAsync(() => {
+	it("only hints that the time passed: the server decides, whatever the clock of the device says", fakeAsync(() => {
 		const element = render("pending");
-		fixture.componentRef.setInput("running", "confirm");
+		expect(element.querySelector(".note")?.textContent).toContain("Podés confirmar hasta las");
 		tick(60_001);
 		fixture.detectChanges();
-		expect(buttons(element).length).toBe(2);
 
-		fixture.componentRef.setInput("running", null);
-		fixture.detectChanges();
-		expect(element.querySelector("h3")?.textContent).toContain("venció");
+		expect(element.querySelector("h3")?.textContent).toContain("¿Confirmás el cambio?");
+		expect(buttons(element).map(({ disabled }) => disabled)).toEqual([false, false]);
+		expect(element.querySelector(".note")?.textContent).toContain("Puede que la propuesta ya haya vencido");
 	}));
+
+	it("keeps an unknown result on screen after the time passed", () => {
+		const element = render("pending", { expiresAt: new Date(Date.now() - 1000).toISOString() });
+		fixture.componentRef.setInput("error", "No sabemos si el cambio llegó a hacerse.");
+		fixture.detectChanges();
+
+		expect(element.querySelector(".error")?.textContent).toContain("No sabemos");
+		expect(element.textContent).not.toContain("La propuesta venció");
+	});
 });

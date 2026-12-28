@@ -224,10 +224,95 @@ describe("AiChatStore", () => {
 	});
 
 	it("drops a restored draft that the server had already received", () => {
-		sessionStorage.setItem("aiChatDraft", JSON.stringify({ userId: "u1", text: "hola", reopen: false }));
+		sessionStorage.setItem("aiChatDraft", JSON.stringify({ userId: "u1", text: "hola", reopen: false, unconfirmed: { text: "hola", after: null } }));
 		start([reply("m0", { role: "user", content: "hola" }), reply("m1")]);
 
 		expect(chat.draft()).toBe("");
+	});
+
+	describe("when the reply to a message is lost", () => {
+		const user = (id: string, content = "hola") => reply(id, { role: "user", content });
+		const lose = (path = "/chat") => expect$("POST", path).error(new ProgressEvent("error"));
+
+		it("finds out that it had arrived and does not offer to send it again", fakeAsync(() => {
+			start([user("m1"), reply("m2")]);
+			chat.send("hola");
+			chat.setDraft("y algo más");
+			lose();
+			expect([chat.draft(), chat.error() === null]).toEqual(["hola\ny algo más", false]);
+			tick();
+			// The older identical message is not proof of delivery
+			flushHistory([user("m1"), reply("m2")]);
+			expect(chat.draft()).toBe("hola\ny algo más");
+			tick(4000);
+			flushHistory([user("m1"), reply("m2"), user("m3"), reply("m4")]);
+
+			expect(contents()).toEqual(["hola", "reply m2", "hola", "reply m4"]);
+			expect([chat.draft(), chat.error()]).toEqual(["y algo más", null]);
+			tick(60000);
+		}));
+
+		it("asks the server again when the connection returns", fakeAsync(() => {
+			start();
+			chat.send("hola");
+			lose();
+			for (let attempt = 0; attempt < 4; attempt++) {
+				tick(attempt && 4000);
+				expect$("GET", "/history").error(new ProgressEvent("error"));
+			}
+			tick(60000);
+			window.dispatchEvent(new Event("online"));
+			tick();
+			flushHistory([user("m1"), reply("m2")]);
+
+			expect([chat.draft(), chat.error()]).toEqual(["", null]);
+			expect(contents()).toEqual(["hola", "reply m2"]);
+		}));
+
+		it("checks before sending the same text again", fakeAsync(() => {
+			start();
+			chat.send("hola");
+			lose();
+			chat.send(chat.draft());
+			flushHistory([user("m1"), reply("m2")]);
+
+			backend.expectNone((request) => request.url.endsWith("/chat"));
+			expect(contents()).toEqual(["hola", "reply m2"]);
+			expect([chat.draft(), chat.sending()] as unknown[]).toEqual(["", false]);
+			tick(60000);
+		}));
+
+		it("sends it again when the server never got it", fakeAsync(() => {
+			start();
+			chat.send("hola");
+			lose();
+			chat.send(chat.draft());
+			// A failed turn leaves the question alone, without a reply
+			flushHistory([user("m1")]);
+			ok(expect$("POST", "/chat"), { message: reply("m3"), usage });
+
+			expect(contents()).toEqual(["hola", "reply m3"]);
+			expect(chat.draft()).toBe("");
+			tick(60000);
+		}));
+
+		it("stops asking when the session ends", fakeAsync(() => {
+			start();
+			chat.send("hola");
+			lose();
+			ngxs.dispatch(new Logout());
+			tick(60000);
+			window.dispatchEvent(new Event("online"));
+			tick(60000);
+			backend.expectNone((request) => request.url.endsWith("/history"));
+		}));
+	});
+
+	it("does not cut a text over the limit, it does not send it", () => {
+		start();
+		chat.send("a".repeat(1001));
+		backend.expectNone((request) => request.url.endsWith("/chat"));
+		expect(contents()).toEqual([]);
 	});
 
 	it("starts a new conversation", () => {
@@ -279,6 +364,52 @@ describe("AiChatStore", () => {
 		expect(cards()).toEqual(["confirmed"]);
 		expect(chat.actionError()).toBeNull();
 		expect(schedules.loadSchedules).toHaveBeenCalledTimes(1);
+		tick(60000);
+	}));
+
+	it("keeps an unanswered confirmation as unknown until the connection returns", fakeAsync(() => {
+		start([reply("m1", { pendingAction: action })]);
+		chat.confirmAction("a1");
+		expect$("POST", "/actions/a1/confirm").error(new ProgressEvent("error"));
+		for (let attempt = 0; attempt < 4; attempt++) {
+			tick(attempt && 4000);
+			expect$("GET", "/history").error(new ProgressEvent("error"));
+		}
+		tick(60000);
+		expect(chat.actionError()?.text).toContain("No sabemos si el cambio");
+
+		window.dispatchEvent(new Event("online"));
+		tick();
+		flushHistory([reply("m1", { pendingAction: { ...action, status: "confirmed" } })]);
+		expect(cards()).toEqual(["confirmed"]);
+		expect(chat.actionError()).toBeNull();
+		expect(schedules.loadSchedules).toHaveBeenCalledTimes(1);
+		tick(60000);
+	}));
+
+	it("stops calling it unknown once the server says it is still pending", fakeAsync(() => {
+		start([reply("m1", { pendingAction: action })]);
+		chat.confirmAction("a1");
+		fail(expect$("POST", "/actions/a1/confirm"), 500);
+		for (let attempt = 0; attempt < 4; attempt++) {
+			expect(chat.actionError()?.text).toContain("No sabemos");
+			tick(attempt && 4000);
+			flushHistory([reply("m1", { pendingAction: action })]);
+		}
+		tick(60000);
+		expect(chat.actionError()?.text).toContain("sigue pendiente");
+	}));
+
+	it("resumes the check of an unknown confirmation after another message", fakeAsync(() => {
+		start([reply("m1", { pendingAction: action })]);
+		chat.confirmAction("a1");
+		expect$("POST", "/actions/a1/confirm").error(new ProgressEvent("error"));
+		chat.send("hola");
+		ok(expect$("POST", "/chat"), { message: reply("m2"), usage });
+		expect(chat.actionError()?.text).toContain("No sabemos");
+		tick();
+		flushHistory([reply("m1", { pendingAction: { ...action, status: "confirmed" } })]);
+		expect(cards()).toEqual(["confirmed"]);
 		tick(60000);
 	}));
 

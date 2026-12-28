@@ -42,7 +42,13 @@
         Cancelar
       </ion-button>
     </div>
-    <p class="note">Podés confirmar hasta las {{ action().expiresAt | date: 'HH:mm' }}</p>
+    <p class="note">
+      @if (timedOut()) {
+      Puede que la propuesta ya haya vencido
+      } @else {
+      Podés confirmar hasta las {{ action().expiresAt | date: 'HH:mm' }}
+      }
+    </p>
   } @else if (summary()) {
   <p class="result">{{ summary() }}</p>
   }

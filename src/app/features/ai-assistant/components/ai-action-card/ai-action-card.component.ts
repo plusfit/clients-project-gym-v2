@@ -47,14 +47,13 @@ export class AiActionCardComponent {
 	readonly cancel = output<void>();
 
 	private readonly heading = viewChild.required<ElementRef<HTMLElement>>("heading");
-	private readonly timedOut = signal(false);
+	/** The time to decide passed, according to this device. Only a hint: the server has the last word. */
+	protected readonly timedOut = signal(false);
 	/** The result only celebrates for the client who has just decided, not when read from the history */
 	protected readonly decided = signal(false);
 
-	readonly status = computed<AiActionStatus>(() => {
-		const { status } = this.action();
-		return status === "pending" && this.timedOut() && !this.running() ? "expired" : status;
-	});
+	/** Always the server's: the clock of the device may be wrong */
+	readonly status = computed(() => this.action().status);
 	readonly view = computed(() => STATUS_VIEW[this.status()]);
 	readonly summary = computed(() => this.action().resultSummary || FALLBACK_SUMMARY[this.status()]);
 
@@ -69,7 +68,6 @@ export class AiActionCardComponent {
 			timeOutline,
 		});
 
-		// Turns the card into "expired" while it is on screen, without waiting for the server
 		effect((onCleanup) => {
 			const { status, expiresAt } = this.action();
 			const remaining = new Date(expiresAt).getTime() - Date.now();
