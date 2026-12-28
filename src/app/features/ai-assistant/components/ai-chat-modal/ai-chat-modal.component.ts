@@ -62,6 +62,8 @@ export class AiChatModalComponent {
 	private readonly modalController = inject(ModalController);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly content = viewChild.required(IonContent);
+	private readonly title = viewChild.required<ElementRef<HTMLElement>>("title");
+	private readonly input = viewChild.required<ElementRef<HTMLElement>>("input");
 	private readonly flow = viewChild.required<ElementRef<HTMLElement>>("flow");
 
 	protected readonly maxLength = AI_MESSAGE_MAX_LENGTH;
@@ -123,6 +125,8 @@ export class AiChatModalComponent {
 		const isDeciding = this.chat.messages().slice(-1)[0]?.pendingAction?.status === "pending";
 		return this.chat.canSend() && !this.askedSinceOpen() && !this.chat.draft() && !isDeciding;
 	});
+	/** A failed text plus what was typed meanwhile can go over the limit */
+	protected readonly tooLong = computed(() => this.chat.draft().trim().length > AI_MESSAGE_MAX_LENGTH);
 	protected readonly hint = computed(() => {
 		const length = this.chat.draft().length;
 		if (length >= AI_MESSAGE_MAX_LENGTH - 200) return `${length} de ${AI_MESSAGE_MAX_LENGTH} caracteres`;
@@ -205,7 +209,8 @@ export class AiChatModalComponent {
 	}
 
 	protected send(text: string): void {
-		if (!text.trim() || !this.chat.canSend()) return;
+		if (!text.trim() || text.trim().length > AI_MESSAGE_MAX_LENGTH || !this.chat.canSend()) return;
+		this.keepFocus();
 		this.askedSinceOpen.set(true);
 		this.outcome.set(null);
 		this.finishReveal();
@@ -213,6 +218,7 @@ export class AiChatModalComponent {
 	}
 
 	protected startOver(): void {
+		this.keepFocus();
 		this.askedSinceOpen.set(false);
 		this.outcome.set(null);
 		this.chat.reset();
@@ -251,6 +257,20 @@ export class AiChatModalComponent {
 	/** Messages that appeared while the chat was open; the history never animates */
 	protected isLive(message: AiMessage): boolean {
 		return this.liveIds().has(message.id) || message.id.startsWith(AI_LOCAL_MESSAGE_PREFIX);
+	}
+
+	protected retry(): void {
+		this.keepFocus();
+		this.chat.retryHistory();
+	}
+
+	/** The pressed button is about to be removed or disabled, which would drop the focus out of the chat */
+	private keepFocus(): void {
+		const input = this.input().nativeElement;
+		if (document.activeElement === input) return;
+		// On touch screens the text box would open the keyboard
+		const isTouch = window.matchMedia("(pointer: coarse)").matches;
+		(isTouch ? this.title().nativeElement : input).focus();
 	}
 
 	private updateOutcome(messages: AiMessage[], isEmpty: boolean): void {

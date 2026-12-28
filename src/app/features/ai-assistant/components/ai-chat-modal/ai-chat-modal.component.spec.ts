@@ -87,6 +87,32 @@ describe("AiChatModalComponent", () => {
 		expect(store.send).toHaveBeenCalledOnceWith("hola");
 	});
 
+	it("does not send a text over the limit and says why", () => {
+		store.draft.set("a".repeat(1201));
+		fixture.detectChanges();
+		pressEnter();
+
+		expect(store.send).not.toHaveBeenCalled();
+		expect(element.querySelector<HTMLButtonElement>(".send")?.disabled).toBeTrue();
+		expect(element.querySelector(".hint.over")?.textContent).toContain("1201 de 1000 caracteres");
+	});
+
+	for (const isTouch of [false, true]) {
+		it(`moves the focus when the pressed button goes away (touch: ${isTouch})`, () => {
+			spyOn(window, "matchMedia").and.returnValue({ matches: isTouch } as MediaQueryList);
+			store.messages.set([{ id: "m1", role: "assistant", content: "Hola", createdAt: "" }]);
+			fixture.detectChanges();
+			// On touch screens the text box would open the keyboard
+			const target = element.querySelector(isTouch ? "h1" : "textarea") as HTMLElement;
+			const focus = spyOn(target, "focus");
+
+			element.querySelector<HTMLElement>(".chips .chip")?.click();
+			expect(focus).toHaveBeenCalledTimes(1);
+			element.querySelector<HTMLElement>(".new-chat")?.click();
+			expect(focus).toHaveBeenCalledTimes(2);
+		});
+	}
+
 	for (const loaded of [false, true]) {
 		it(`explains the missing access without offering a retry (history loaded: ${loaded})`, () => {
 			store.loaded.set(loaded);

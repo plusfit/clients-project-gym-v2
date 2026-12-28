@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border chat-header">
   <div class="toolbar">
     <app-ai-mascot class="header-mascot" [state]="mascot()"></app-ai-mascot>
-    <h1>{{ chat.assistantName() }}</h1>
+    <h1 #title tabindex="-1">{{ chat.assistantName() }}</h1>
     <button
       type="button"
       class="new-chat"
@@ -29,7 +29,7 @@
     <div class="centered" role="alert">
       <app-ai-mascot class="hero" state="sorry"></app-ai-mascot>
       <p>{{ message }}</p>
-      <button type="button" class="chip" (click)="chat.retryHistory()">Reintentar</button>
+      <button type="button" class="chip" (click)="retry()">Reintentar</button>
     </div>
     } @else {
     <div class="centered" role="status">
@@ -166,13 +166,13 @@
       type="submit"
       class="send"
       aria-label="Enviar mensaje"
-      [disabled]="!chat.canSend() || !chat.draft().trim()"
+      [disabled]="!chat.canSend() || !chat.draft().trim() || tooLong()"
     >
       <ion-icon name="send" aria-hidden="true"></ion-icon>
     </button>
   </form>
 
   @if (hint(); as text) {
-  <p class="hint">{{ text }}</p>
+  <p class="hint" [class.over]="tooLong()">{{ text }}</p>
   }
 </ion-footer>

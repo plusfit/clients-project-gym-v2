@@ -16,7 +16,8 @@ button {
 }
 
 button:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+h1:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
@@ -58,6 +59,11 @@ ion-icon {
     letter-spacing: 0.3px;
     color: white;
     overflow-wrap: anywhere;
+    border-radius: 4px;
+
+    &:not(:focus-visible) {
+      outline: none;
+    }
   }
 }
 
@@ -473,4 +479,8 @@ textarea {
   font-size: 0.78rem;
   letter-spacing: 0.2px;
   color: rgba(255, 255, 255, 0.7);
+
+  &.over {
+    color: #ff8a80;
+  }
 }
