@@ -7,6 +7,7 @@ import { GetNewToken, Logout } from "@feature/auth/state/auth.actions";
 import { AuthState } from "@feature/auth/state/auth.state";
 import { Actions, Store, ofActionSuccessful } from "@ngxs/store";
 import { Observable, catchError, throwError } from "rxjs";
+import { INLINE_ERRORS } from "./inline-errors.context";
 
 const handleUnauthorizedError = (
 	actions: Actions,
@@ -69,7 +70,12 @@ export const authorizeInterceptor: HttpInterceptorFn = (
 
 	return next(request).pipe(
 		catchError((err: HttpErrorResponse) => {
-			if (err instanceof HttpErrorResponse) {
+			// A plain connection failure is reported inline. Status 0 can also hide a 401 whose
+			// response had no CORS headers, so an expired token keeps the usual flow when online.
+			const isInlineConnectionFailure =
+				request.context.get(INLINE_ERRORS) && err.status === 0 && !(isAccessTokenExpired && navigator.onLine);
+
+			if (err instanceof HttpErrorResponse && !isInlineConnectionFailure) {
 				handleUnauthorizedError(
 					actions,
 					err,

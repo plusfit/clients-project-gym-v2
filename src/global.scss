@@ -75,6 +75,36 @@ ion-content {
   }
 }
 
+/* Botón flotante del asistente: deja lugar para que no tape el final de cada pantalla.
+   Horarios y Premios no desplazan la página sino su propia lista. */
+app-tabs ion-content:not(.container, .rewards-content)::part(scroll)::after,
+app-tabs .schedule-cards-wrapper::after,
+app-tabs .timeline-container::after {
+  content: '';
+  display: block;
+  flex: none;
+  height: 72px;
+}
+
+/* Chat del asistente */
+ion-modal.ai-chat-sheet {
+  --border-radius: 16px 16px 0 0;
+  --background: #121212;
+}
+
+ion-modal.ai-chat-sheet::part(handle) {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+ion-modal.ai-chat-drawer {
+  --width: 420px;
+  --height: 100%;
+  --border-radius: 0;
+  --background: #121212;
+  --backdrop-opacity: 0.5;
+  justify-content: flex-end;
+}
+
 /* Estilos de texto */
 p {
   padding-top: 0.3rem;

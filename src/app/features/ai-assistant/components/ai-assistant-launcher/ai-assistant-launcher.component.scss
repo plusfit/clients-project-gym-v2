@@ -1,0 +1,70 @@
+:host {
+  position: absolute;
+  right: calc(16px + var(--ion-safe-area-right, 0px));
+  /* The tab bar takes 71px: 60px plus its own padding and border */
+  bottom: calc(71px + var(--ion-safe-area-bottom, 0px) + 14px);
+  z-index: 10;
+}
+
+button {
+  --mascot-ink: var(--ion-color-primary);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: white;
+  cursor: pointer;
+  background: var(--ion-color-primary);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    --mascot-ink: var(--ion-color-primary-tint);
+    background: var(--ion-color-primary-tint);
+  }
+
+  &:active {
+    --mascot-ink: var(--ion-color-primary-shade);
+    background: var(--ion-color-primary-shade);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #90caf9;
+    outline-offset: 3px;
+  }
+}
+
+app-ai-mascot {
+  width: 43px;
+}
+
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+button {
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: arrive 0.5s 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.6) rotate(-14deg);
+  }
+}

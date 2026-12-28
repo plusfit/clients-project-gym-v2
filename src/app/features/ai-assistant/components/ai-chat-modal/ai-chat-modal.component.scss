@@ -1,0 +1,486 @@
+:host {
+  --focus-color: #90caf9;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--ion-background-color);
+}
+
+button {
+  font: inherit;
+  color: white;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+button:focus-visible,
+textarea:focus-visible,
+h1:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+ion-icon {
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+.chat-header {
+  --mascot-ink: var(--ion-color-primary-shade);
+  background: var(--ion-color-primary-shade) !important;
+  box-shadow: none;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* The top space also clears the handle of the sheet */
+  padding: calc(12px + var(--ion-safe-area-top, 0px)) 4px 4px 14px;
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.3px;
+    color: white;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+
+    &:not(:focus-visible) {
+      outline: none;
+    }
+  }
+}
+
+.new-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: none;
+  border-radius: 8px;
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border-radius: 8px;
+
+  ion-icon {
+    font-size: 24px;
+  }
+}
+
+.header-mascot {
+  width: 40px;
+  margin-right: 6px;
+}
+
+/* Conversation */
+.chat-content {
+  --background: var(--ion-background-color);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --padding-top: 16px;
+  --padding-bottom: 16px;
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.centered {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 320px;
+  margin: 0 auto;
+  text-align: center;
+
+  .hero {
+    width: 120px;
+    margin-bottom: 8px;
+  }
+
+  .greeting {
+    width: 156px;
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    margin: 4px 0 0;
+    font-size: 1.25rem;
+    color: white;
+  }
+
+  p {
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  .chip {
+    margin-top: 8px;
+  }
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding-left: 44px;
+
+  &.own {
+    align-self: flex-end;
+    align-items: flex-end;
+    max-width: 88%;
+    padding-left: 0;
+  }
+}
+
+.avatar {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 36px;
+}
+
+.full-text {
+  user-select: none;
+}
+
+.bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  letter-spacing: 0.2px;
+  color: white;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #1b2838;
+  border-radius: 4px 14px 14px;
+
+  span,
+  strong {
+    letter-spacing: inherit;
+  }
+
+  strong {
+    color: #ffe27a;
+  }
+
+  .own & {
+    background: var(--ion-color-primary);
+    border-radius: 14px 14px 4px 14px;
+  }
+}
+
+.feedback {
+  display: flex;
+  margin: -8px 0 0 -4px;
+
+  .icon-button {
+    width: 40px;
+    height: 36px;
+    color: rgba(255, 255, 255, 0.6);
+
+    &[aria-pressed='true'] {
+      color: #fbd616;
+    }
+
+    ion-icon {
+      font-size: 17px;
+    }
+  }
+}
+
+.pending-reply {
+  margin-top: 12px;
+}
+
+/* Three pieces with the slant of the logo */
+.typing {
+  display: flex;
+  gap: 6px;
+  padding: 17px 16px;
+
+  i {
+    width: 8px;
+    height: 9px;
+    background: #fbd616;
+    border-radius: 2px;
+    transform: skewX(-16deg);
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: skewX(-16deg);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-4px) skewX(-16deg);
+  }
+}
+
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+.typing i {
+  animation: typing 1.2s ease-in-out infinite;
+
+  &:nth-of-type(2) {
+    animation-delay: 0.15s;
+  }
+
+  &:nth-of-type(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+.greeting {
+  animation: pop-in 0.5s var(--ease-out) backwards;
+}
+
+.live .bubble,
+.pending-reply {
+  transform-origin: 0 0;
+  animation: pop-in 0.28s var(--ease-out) backwards;
+}
+
+.live.own .bubble {
+  transform-origin: 100% 100%;
+}
+
+.writing > * {
+  animation: fade-in 0.16s ease-out;
+}
+
+/* Only fades: its buttons can be pressed from the first moment, so they must not move */
+.live app-ai-action-card,
+.live .feedback {
+  animation: fade-in 0.2s ease-out;
+}
+
+.chips .chip {
+  animation: pop-in 0.3s var(--ease-out) backwards;
+
+  &:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+}
+
+.chip,
+.send,
+.feedback ion-icon {
+  transition: transform 0.15s var(--ease-out);
+}
+
+.chip:active,
+.send:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.feedback [aria-pressed='true'] ion-icon {
+  transform: scale(1.15) rotate(-8deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing i,
+  .greeting,
+  .bubble,
+  .bubble > *,
+  .pending-reply,
+  app-ai-action-card,
+  .feedback,
+  .feedback ion-icon,
+  .chip,
+  .send {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Footer */
+.chat-footer {
+  padding: 10px 12px max(10px, var(--ion-safe-area-bottom, 0px));
+  background: var(--ion-card-background);
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  margin: 0 4px 10px;
+  padding: 0;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+
+  &.error {
+    color: #ff8a80;
+  }
+
+  span {
+    letter-spacing: inherit;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 18px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  background: rgba(var(--ion-color-primary-rgb), 0.25);
+  border: 1px solid rgba(144, 202, 249, 0.45);
+  border-radius: 20px;
+
+  ion-icon {
+    font-size: 17px;
+    color: #fbd616;
+  }
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 132px;
+  padding: 11px 14px;
+  /* 16px keeps iOS from zooming in on focus */
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+  color: white;
+  caret-color: var(--focus-color);
+  resize: none;
+  background: var(--ion-background-color);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  field-sizing: content;
+
+  &:disabled {
+    opacity: 0.45;
+  }
+
+  &::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #121212;
+  background: #fbd616;
+  border-radius: 12px;
+
+  &:disabled {
+    color: white;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+.hint {
+  margin: 6px 4px 0;
+  padding: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.2px;
+  color: rgba(255, 255, 255, 0.7);
+
+  &.over {
+    color: #ff8a80;
+  }
+}

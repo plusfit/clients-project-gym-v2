@@ -16,7 +16,8 @@ import { Select, Store } from "@ngxs/store";
 import { AppHeaderComponent } from "@shared/components/app-header/app-header.component";
 import { ToastService } from "@shared/services/toast.service";
 import { ErrorHandlerService } from "@core/services/error-handler.service";
-import { Observable, Subscription } from "rxjs";
+import { Observable, Subscription, of } from "rxjs";
+import { switchMap } from "rxjs/operators";
 
 interface DayEnrollment {
 	day: string;
@@ -102,19 +103,18 @@ export class SchedulePageComponent implements OnInit, OnDestroy, AfterViewInit {
 					this.store.dispatch(new LoadPlan(user.planId));
 				}
 
-				this.userPlanService.getAvailableDays(user._id).subscribe({
-					next: (data) => {
-						if (data) {
-							this.availableDays = data.availableDays;
-						}
-					},
-					error: (err) => {
-						console.error("Error loading available days", err);
-					},
-				});
+				this.userPlanService.getAvailableDays(user._id).subscribe();
 			}
 		});
 		this.subscriptions.add(userSub);
+
+		// Días disponibles compartidos: también cambian cuando los actualiza otra pantalla
+		const availableDaysSub = this.scheduleFacade.currentUserId$
+			.pipe(switchMap((userId) => (userId ? this.userPlanService.availableDays$(userId) : of(null))))
+			.subscribe((data) => {
+				this.availableDays = data?.availableDays ?? null;
+			});
+		this.subscriptions.add(availableDaysSub);
 
 		// Get plan info with highest priority
 		const planSub = this.plan$.subscribe((plan) => {
@@ -468,9 +468,7 @@ export class SchedulePageComponent implements OnInit, OnDestroy, AfterViewInit {
 							this.calculateEnrollmentsByDay(updatedSchedules);
 
 							// Reload available days
-							this.userPlanService.getAvailableDays(this.currentUserId).subscribe((data) => {
-								if (data) this.availableDays = data.availableDays;
-							});
+							this.userPlanService.getAvailableDays(this.currentUserId).subscribe();
 						}, 300);
 					},
 					error: (error) => {
@@ -562,9 +560,7 @@ export class SchedulePageComponent implements OnInit, OnDestroy, AfterViewInit {
 						this.calculateEnrollmentsByDay(updatedSchedules);
 
 						// Reload available days
-						this.userPlanService.getAvailableDays(this.currentUserId).subscribe((data) => {
-							if (data) this.availableDays = data.availableDays;
-						});
+						this.userPlanService.getAvailableDays(this.currentUserId).subscribe();
 					},
 					error: (error) => {
 						this.loading = false;

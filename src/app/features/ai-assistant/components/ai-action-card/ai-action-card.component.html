@@ -1,0 +1,55 @@
+<section class="card" [class]="status()" [class.decided]="decided()" [attr.aria-busy]="running() !== null" aria-label="Cambio de horarios">
+  <h3 #heading class="heading" tabindex="-1">
+    <ion-icon [name]="view().icon" aria-hidden="true"></ion-icon>
+    <span>{{ view().title }}</span>
+  </h3>
+
+  <ul class="operations">
+    @for (operation of action().operations; track $index) {
+    <li [class]="operation.type">
+      <ion-icon
+        [name]="operation.type === 'enroll' ? 'add-circle-outline' : 'remove-circle-outline'"
+        aria-hidden="true"
+      ></ion-icon>
+      <span>
+        <strong>{{ operation.type === 'enroll' ? 'Alta' : 'Baja' }}</strong>
+        {{ operation.summary }}
+      </span>
+    </li>
+    }
+  </ul>
+
+  @if (status() === 'pending') {
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      <ion-button class="confirm" [disabled]="disabled() || running() !== null" (click)="decide('confirm')">
+        @if (running() === 'confirm') {
+        <ion-spinner name="crescent" slot="start" aria-hidden="true"></ion-spinner>
+        }
+        Confirmar
+      </ion-button>
+      <ion-button
+        class="cancel"
+        fill="outline"
+        [disabled]="disabled() || running() !== null"
+        (click)="decide('cancel')"
+      >
+        @if (running() === 'cancel') {
+        <ion-spinner name="crescent" slot="start" aria-hidden="true"></ion-spinner>
+        }
+        Cancelar
+      </ion-button>
+    </div>
+    <p class="note">
+      @if (timedOut()) {
+      Puede que la propuesta ya haya vencido
+      } @else {
+      Podés confirmar hasta las {{ action().expiresAt | date: 'HH:mm' }}
+      }
+    </p>
+  } @else if (summary()) {
+  <p class="result">{{ summary() }}</p>
+  }
+</section>

@@ -1,0 +1,182 @@
+:host {
+  display: block;
+}
+
+.card {
+  --status-color: #fbd616;
+  padding: 14px;
+  background: #16202d;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+
+  &.pending {
+    border-color: rgba(251, 214, 22, 0.55);
+  }
+
+  &.confirmed {
+    --status-color: #81c784;
+    border-color: rgba(129, 199, 132, 0.55);
+  }
+
+  &.cancelled,
+  &.expired {
+    --status-color: rgba(255, 255, 255, 0.75);
+  }
+
+  &.failed {
+    --status-color: #ff8a80;
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: white;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid #90caf9;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 22px;
+    color: var(--status-color);
+  }
+}
+
+.operations {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.9);
+    overflow-wrap: anywhere;
+  }
+
+  /* Overrides the global rule, which sets the spacing on every element */
+  span,
+  strong {
+    letter-spacing: 0.2px;
+  }
+
+  ion-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  strong {
+    margin-right: 4px;
+    color: white;
+  }
+
+  .enroll ion-icon {
+    color: #81c784;
+  }
+
+  .unenroll ion-icon {
+    color: #ffab91;
+  }
+}
+
+.cancelled .operations,
+.expired .operations {
+  opacity: 0.7;
+}
+
+.result,
+.note,
+.error {
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 0.88rem;
+  letter-spacing: 0.2px;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.error {
+  color: #ff8a80;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+
+  ion-button {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.8rem;
+    --padding-start: 10px;
+    --padding-end: 10px;
+    --box-shadow: none;
+  }
+
+  .cancel {
+    --color: white;
+    --border-color: rgba(255, 255, 255, 0.4);
+    --border-width: 1px;
+  }
+
+  ion-spinner {
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    color: white;
+  }
+}
+
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+.decided.confirmed .heading ion-icon {
+  animation: stamp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.decided .result {
+  animation: appear 0.3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading ion-icon,
+  .result {
+    animation: none !important;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-20deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
