@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, inject, signal, viewChild } from "@angular/core";
+import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ModalController } from "@ionic/angular/standalone";
 import { ToastService } from "@shared/services/toast.service";
@@ -27,11 +27,17 @@ export class AiAssistantLauncherComponent implements OnInit {
 	private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>("button");
 	private modal?: HTMLIonModalElement;
 	private opening = false;
+	/** The session ended, or the tabs were left, before the chat got to show up */
+	private cancelled = false;
 	protected readonly isOpen = signal(false);
 
 	constructor() {
 		// Another client must never see an open conversation
-		this.chat.cleared$.pipe(takeUntilDestroyed()).subscribe(() => this.modal?.dismiss());
+		this.chat.cleared$.pipe(takeUntilDestroyed()).subscribe(() => {
+			this.cancelled = true;
+			this.modal?.dismiss();
+		});
+		inject(DestroyRef).onDestroy(() => (this.cancelled = true));
 	}
 
 	ngOnInit(): void {
@@ -42,8 +48,10 @@ export class AiAssistantLauncherComponent implements OnInit {
 		if (this.opening || this.modal) return;
 
 		this.opening = true;
+		this.cancelled = false;
 		try {
 			const { AiChatModalComponent } = await import("../ai-chat-modal/ai-chat-modal.component");
+			if (this.cancelled) return;
 			const isDesktop = window.matchMedia(DESKTOP_QUERY).matches;
 			const modal = await this.modalController.create({
 				component: AiChatModalComponent,
@@ -53,6 +61,10 @@ export class AiAssistantLauncherComponent implements OnInit {
 					? { enterAnimation: drawerEnter, leaveAnimation: drawerLeave }
 					: { breakpoints: [0, 1], initialBreakpoint: 1, handle: true }),
 			});
+			if (this.cancelled) {
+				modal.remove();
+				return;
+			}
 			this.modal = modal;
 			this.isOpen.set(true);
 			modal.onDidDismiss().then(() => {
@@ -65,6 +77,7 @@ export class AiAssistantLauncherComponent implements OnInit {
 			});
 			await modal.present();
 		} catch {
+			if (this.cancelled) return;
 			// The chat code is downloaded on first use, which fails without a connection
 			this.toastService.showError("No pudimos abrir el asistente. Revisá tu conexión y probá de nuevo.");
 		} finally {
