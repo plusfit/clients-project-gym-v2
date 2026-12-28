@@ -1,0 +1,44 @@
+<!-- Traced from assets/logos/logo.png, same coordinates. The face is drawn in the surface colour, like the cut-outs of the logo -->
+<svg viewBox="0 0 1757 1322" aria-hidden="true" focusable="false">
+  @if (sparks() && state() === 'happy') {
+  <g class="sparks">
+    <path class="spark" d="M200 -110h150l-42 150h-150z" />
+    <path class="spark cool" d="M830 -200h150l-42 150h-150z" />
+    <path class="spark" d="M1530 10h150l-42 150h-150z" />
+    <path class="spark cool" d="M1800 600h150l-42 150h-150z" />
+    <path class="spark" d="M1400 1130h150l-42 150h-150z" />
+    <path class="spark cool" d="M20 1010h150l-42 150h-150z" />
+  </g>
+  }
+  <g class="figure">
+    <path
+      class="leaf"
+      d="M62 3H390C433 3 473 32 481 73L519 268Q519 274 514 280C474 184 420 137 372 114C318 88 296 87 260 87C226 87 196 93 165 105Q163 109 168 110C205 116 262 122 325 136C400 153 465 205 510 284Q502 290 492 289L46 208Q28 204 25 190L2 73C-6 36 22 3 62 3Z"
+    />
+    <path
+      class="body"
+      d="M623 135C647 56 727 0 815 0L1368 5C1452 6 1510 78 1487 150L1417 385C1408 412 1428 440 1460 440L1632 436C1712 436 1770 505 1754 577L1687 868C1681 893 1661 913 1634 919L1263 1000C1222 1009 1188 1037 1176 1075L1127 1232C1113 1282 1062 1317 1006 1317L419 1322C335 1322 276 1248 301 1172L384 921C391 901 375 881 352 881L145 884C60 885 0 813 23 737L104 474C112 448 136 427 166 421L521 352C547 347 568 328 575 304Z"
+    />
+    <g class="eyes">
+      <g class="blink">
+        <path class="ink" [attr.d]="openEye" />
+        <path class="ink pupil" [attr.d]="openEyeCentre" />
+        <g class="open-right" transform="translate(459)">
+          <path class="ink" [attr.d]="openEye" />
+          <path class="ink" [attr.d]="openEyeCentre" />
+        </g>
+        <path class="ink wink" d="M953 554L1186 411L1232 482L1087 558H1254V621H973Z" />
+      </g>
+    </g>
+    <g class="mouth">
+      <path
+        class="ink"
+        d="M545 674L1236 660Q1252 661 1256 675C1278 760 1258 846 1160 932C1080 1000 985 1027 880 1027C780 1027 690 990 620 936C535 868 525 775 532 690Q535 678 545 674Z"
+      />
+      <path
+        class="tongue"
+        d="M712 951C708 940 735 900 760 880C810 835 895 820 925 849C935 828 985 815 1030 825C1075 835 1110 865 1139 902C1090 945 1010 972 935 987C870 1000 780 983 712 951Z"
+      />
+    </g>
+  </g>
+</svg>

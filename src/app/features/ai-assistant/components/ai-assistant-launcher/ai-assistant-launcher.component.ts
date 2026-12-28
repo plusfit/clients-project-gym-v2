@@ -1,10 +1,9 @@
-import { Component, ElementRef, OnInit, inject, viewChild } from "@angular/core";
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { IonIcon, ModalController } from "@ionic/angular/standalone";
+import { ModalController } from "@ionic/angular/standalone";
 import { ToastService } from "@shared/services/toast.service";
-import { addIcons } from "ionicons";
-import { chatbubbles } from "ionicons/icons";
 import { AiChatStore } from "../../services/ai-chat.store";
+import { AiMascotComponent } from "../ai-mascot/ai-mascot.component";
 import { drawerEnter, drawerLeave } from "./drawer.animation";
 
 const DESKTOP_QUERY = "(min-width: 768px)";
@@ -14,12 +13,12 @@ const DESKTOP_QUERY = "(min-width: 768px)";
 	selector: "app-ai-assistant-launcher",
 	template: `
 		<button #button type="button" aria-label="Abrir asistente" aria-haspopup="dialog" (click)="open()">
-			<ion-icon name="chatbubbles" aria-hidden="true"></ion-icon>
+			<app-ai-mascot [still]="isOpen()"></app-ai-mascot>
 		</button>
 	`,
 	styleUrls: ["./ai-assistant-launcher.component.scss"],
 	standalone: true,
-	imports: [IonIcon],
+	imports: [AiMascotComponent],
 })
 export class AiAssistantLauncherComponent implements OnInit {
 	private readonly chat = inject(AiChatStore);
@@ -28,9 +27,9 @@ export class AiAssistantLauncherComponent implements OnInit {
 	private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>("button");
 	private modal?: HTMLIonModalElement;
 	private opening = false;
+	protected readonly isOpen = signal(false);
 
 	constructor() {
-		addIcons({ chatbubbles });
 		// Another client must never see an open conversation
 		this.chat.cleared$.pipe(takeUntilDestroyed()).subscribe(() => this.modal?.dismiss());
 	}
@@ -55,8 +54,10 @@ export class AiAssistantLauncherComponent implements OnInit {
 					: { breakpoints: [0, 1], initialBreakpoint: 1, handle: true }),
 			});
 			this.modal = modal;
+			this.isOpen.set(true);
 			modal.onDidDismiss().then(() => {
 				this.modal = undefined;
+				this.isOpen.set(false);
 				// Closed by the client: a later reload should not open it again
 				this.chat.consumeReopen();
 				// Ionic does not always give the focus back after closing a sheet

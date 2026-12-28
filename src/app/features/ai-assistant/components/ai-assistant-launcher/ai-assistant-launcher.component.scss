@@ -7,6 +7,7 @@
 }
 
 button {
+  --mascot-ink: var(--ion-color-primary);
   display: grid;
   place-items: center;
   width: 56px;
@@ -20,10 +21,12 @@ button {
   transition: background-color 0.2s ease;
 
   &:hover {
+    --mascot-ink: var(--ion-color-primary-tint);
     background: var(--ion-color-primary-tint);
   }
 
   &:active {
+    --mascot-ink: var(--ion-color-primary-shade);
     background: var(--ion-color-primary-shade);
   }
 
@@ -33,7 +36,35 @@ button {
   }
 }
 
-ion-icon {
-  font-size: 26px;
-  color: inherit;
+app-ai-mascot {
+  width: 43px;
+}
+
+/*
+  Animations are declared outside the media query on purpose: in minified CSS, Angular does not scope the keyframe
+  name of an `animation` that opens a rule inside @media, and the animation never runs in production
+*/
+button {
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: arrive 0.5s 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  &:active {
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+    animation: none !important;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.6) rotate(-14deg);
+  }
 }
