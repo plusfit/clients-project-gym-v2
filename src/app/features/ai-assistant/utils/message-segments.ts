@@ -11,10 +11,13 @@ export function messageSegments(content: string): MessageSegment[] {
 	return content
 		.trim()
 		.replace(/^[ \t]*[-*][ \t]+/gm, "• ")
-		.replace(/^#{1,6}[ \t]+(.+)$/gm, "**$1**")
-		.split(/(\*\*[^*\n]+\*\*)/)
+		.split(/(^#{1,6}[ \t]+.+$|\*\*[^*\n]+\*\*)/m)
 		.filter(Boolean)
-		.map((part) =>
-			/^\*\*[^*\n]+\*\*$/.test(part) ? { text: part.slice(2, -2), bold: true } : { text: part, bold: false },
-		);
+		.map((part) => {
+			// The whole heading is bold, so the bold inside it adds nothing
+			if (/^#{1,6}[ \t]+./.test(part)) {
+				return { text: part.replace(/^#+[ \t]+/, "").replace(/\*\*/g, ""), bold: true };
+			}
+			return /^\*\*[^*\n]+\*\*$/.test(part) ? { text: part.slice(2, -2), bold: true } : { text: part, bold: false };
+		});
 }
