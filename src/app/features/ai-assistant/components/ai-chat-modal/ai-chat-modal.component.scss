@@ -310,6 +310,10 @@ textarea {
   border-radius: 12px;
   field-sizing: content;
 
+  &:disabled {
+    opacity: 0.45;
+  }
+
   &::placeholder {
     color: rgba(255, 255, 255, 0.7);
   }

@@ -106,6 +106,49 @@ describe("AiChatStore", () => {
 		expect(chat.loaded()).toBeTrue();
 	});
 
+	it("reports a 403 on the first history as no access, until the account gets it", () => {
+		signIn("u1");
+		chat = TestBed.inject(AiChatStore);
+		chat.loadHistory();
+		fail(expect$("GET", "/history"), 403, "Forbidden resource");
+
+		expect([chat.accessDenied(), chat.canSend(), chat.error()] as unknown[]).toEqual([true, false, null]);
+
+		chat.loadHistory();
+		flushHistory();
+		expect([chat.accessDenied(), chat.canSend()]).toEqual([false, true]);
+	});
+
+	const requests: [string, () => void, string][] = [
+		["a history refresh", () => chat.loadHistory(), "/history"],
+		["a message", () => chat.send("hola"), "/chat"],
+		["a new conversation", () => chat.reset(), "/reset"],
+		["a confirmation", () => chat.confirmAction("a1"), "/actions/a1/confirm"],
+		["a cancellation", () => chat.cancelAction("a1"), "/actions/a1/cancel"],
+		["feedback", () => chat.toggleFeedback(chat.messages()[0], "up"), "/messages/m1/feedback"],
+	];
+	for (const [name, act, path] of requests) {
+		it(`blocks the chat when ${name} gets a 403`, fakeAsync(() => {
+			start([reply("m1", { pendingAction: action })]);
+			act();
+			fail(expect$(path === "/history" ? "GET" : "POST", path), 403);
+			tick(60000);
+
+			expect([chat.accessDenied(), chat.canSend(), chat.busy()]).toEqual([true, false, false]);
+			expect([chat.error(), chat.actionError()]).toEqual([null, null]);
+			if (path === "/chat") expect(chat.draft()).toBe("hola");
+		}));
+	}
+
+	it("forgets the missing access when another client signs in", () => {
+		start();
+		chat.loadHistory();
+		fail(expect$("GET", "/history"), 403);
+		signIn("u2");
+
+		expect(chat.accessDenied()).toBeFalse();
+	});
+
 	it("sends a trimmed message, blocks a second one and shows the reply", () => {
 		start();
 		chat.setDraft("  hola  ");

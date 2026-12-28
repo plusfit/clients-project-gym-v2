@@ -56,10 +56,12 @@ export class AiChatStore {
 	readonly error = signal<string | null>(null);
 	readonly actionError = signal<{ id: string; text: string } | null>(null);
 	readonly draft = signal("");
+	/** The account may not use the assistant (403), so retrying cannot help */
+	readonly accessDenied = signal(false);
 
 	readonly busy = computed(() => this.sending() || this.resetting() || this.runningAction() !== null);
 	readonly limitReached = computed(() => this.usage()?.remaining === 0);
-	readonly canSend = computed(() => this.loaded() && !this.busy() && !this.limitReached());
+	readonly canSend = computed(() => this.loaded() && !this.busy() && !this.limitReached() && !this.accessDenied());
 
 	/** Emits when the session ends or another client signs in */
 	readonly cleared$ = new Subject<void>();
@@ -112,10 +114,12 @@ export class AiChatStore {
 					this.applyHistory(messages);
 					this.usage.set(usage);
 					this.loaded.set(true);
+					this.accessDenied.set(false);
 					this.dropDeliveredDraft();
 				},
 				error: (error: unknown) => {
 					// A failed background refresh keeps the conversation already on screen
+					if (this.denyAccess(error)) return;
 					if (this.loaded()) this.setReopenOn401(error);
 					else this.fail(error);
 				},
@@ -257,15 +261,23 @@ export class AiChatStore {
 	 * An action that is still running is reported as pending, hence the few extra checks.
 	 */
 	private failAction(id: string, error: unknown): void {
+		this.runningAction.set(null);
+		if (this.denyAccess(error)) return;
 		this.actionError.set({ id, text: aiErrorMessage(error) });
 		this.setReopenOn401(error);
-		this.runningAction.set(null);
 		if (isStatus(error, 401)) return;
 
 		this.historyRequest = timer(0, RECHECK_INTERVAL_MS)
 			.pipe(
 				take(RECHECK_ATTEMPTS),
-				concatMap(() => this.api.getHistory().pipe(catchError(() => EMPTY))),
+				concatMap(() =>
+					this.api.getHistory().pipe(
+						catchError((historyError: unknown) => {
+							this.denyAccess(historyError);
+							return EMPTY;
+						}),
+					),
+				),
 				map(({ messages }) => messages),
 				first((messages) => {
 					const action = findAction(messages, id);
@@ -316,8 +328,15 @@ export class AiChatStore {
 	}
 
 	private fail(error: unknown): void {
+		if (this.denyAccess(error)) return;
 		this.error.set(aiErrorMessage(error));
 		this.setReopenOn401(error);
+	}
+
+	private denyAccess(error: unknown): boolean {
+		const denied = isStatus(error, 403);
+		if (denied) this.accessDenied.set(true);
+		return denied;
 	}
 
 	private setReopenOn401(error: unknown): void {
@@ -365,6 +384,7 @@ export class AiChatStore {
 		this.messages.set([]);
 		this.usage.set(null);
 		this.loaded.set(false);
+		this.accessDenied.set(false);
 		this.error.set(null);
 		this.actionError.set(null);
 		this.reopen = false;

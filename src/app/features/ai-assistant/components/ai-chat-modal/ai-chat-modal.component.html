@@ -4,7 +4,7 @@
     <button
       type="button"
       class="new-chat"
-      [disabled]="chat.busy() || !chat.messages().length"
+      [disabled]="chat.accessDenied() || chat.busy() || !chat.messages().length"
       (click)="startOver()"
     >
       <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
@@ -17,7 +17,12 @@
 </ion-header>
 
 <ion-content class="chat-content">
-  @if (!chat.loaded()) {
+  @if (chat.accessDenied()) {
+  <div class="centered" role="alert">
+    <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+    <p>Tu cuenta no tiene acceso al asistente.</p>
+  </div>
+  } @else if (!chat.loaded()) {
     @if (chat.error(); as message) {
     <div class="centered" role="alert">
       <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
@@ -99,7 +104,7 @@
 </ion-content>
 
 <ion-footer class="ion-no-border chat-footer">
-  @if (chat.loaded()) {
+  @if (chat.loaded() && !chat.accessDenied()) {
     @if (chat.limitReached()) {
     <p class="notice" role="status">
       Usaste tus {{ chat.usage()?.limit }} mensajes de hoy. Mañana podés seguir la charla.
@@ -130,6 +135,7 @@
       autocapitalize="sentences"
       [maxLength]="maxLength"
       [value]="chat.draft()"
+      [disabled]="chat.accessDenied()"
       (input)="chat.setDraft(input.value)"
       (keydown)="onKeydown($event)"
     ></textarea>

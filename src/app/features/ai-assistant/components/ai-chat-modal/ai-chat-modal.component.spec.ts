@@ -19,6 +19,7 @@ describe("AiChatModalComponent", () => {
 		error: signal<string | null>(null),
 		actionError: signal(null),
 		draft: signal(""),
+		accessDenied: signal(false),
 		busy: signal(false),
 		limitReached: signal(false),
 		canSend: signal(true),
@@ -82,6 +83,29 @@ describe("AiChatModalComponent", () => {
 
 		expect(pressEnter().defaultPrevented).toBeTrue();
 		expect(store.send).toHaveBeenCalledOnceWith("hola");
+	});
+
+	for (const loaded of [false, true]) {
+		it(`explains the missing access without offering a retry (history loaded: ${loaded})`, () => {
+			store.loaded.set(loaded);
+			store.accessDenied.set(true);
+			store.canSend.set(false);
+			fixture.detectChanges();
+
+			expect(element.querySelector("[role=alert]")?.textContent).toContain("Tu cuenta no tiene acceso al asistente");
+			expect(element.textContent).not.toContain("Reintentar");
+			expect(element.querySelector("textarea")?.disabled).toBeTrue();
+			expect(element.querySelector<HTMLButtonElement>(".new-chat")?.disabled).toBeTrue();
+		});
+	}
+
+	it("still offers a retry for any other history error", () => {
+		store.loaded.set(false);
+		store.error.set("Sin servicio");
+		fixture.detectChanges();
+
+		expect(element.querySelector("[role=alert]")?.textContent).toContain("Reintentar");
+		expect(element.querySelector("textarea")?.disabled).toBeFalse();
 	});
 
 	it("explains the daily limit and blocks sending", () => {

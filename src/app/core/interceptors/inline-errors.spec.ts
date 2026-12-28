@@ -57,7 +57,7 @@ describe("inline errors", () => {
 		return onError;
 	}
 
-	for (const status of [429, 503, 409, 404, 0]) {
+	for (const status of [429, 503, 409, 404, 403, 0]) {
 		it(`skips the toast and keeps the session on ${status}`, () => {
 			const onError = fail(status, true);
 
